@@ -106,5 +106,5 @@ powershell -ExecutionPolicy Bypass -File .\android\build_apk.ps1
 ## 联系与开源主页
 
 - **邮箱**：`crescentx@gmail.com`
-- **GitHub 主页**：[https://github.com/Shinomiyaaaaaa](https://github.com/Shinomiyaaaaaa)
+- **GitHub 主页**：[https://github.com/SHIIIN0MIYA](https://github.com/SHIIIN0MIYA)
 - **项目仓库**：[https://github.com/SHIIIN0MIYA/Smart-Calculator](https://github.com/SHIIIN0MIYA/Smart-Calculator)
