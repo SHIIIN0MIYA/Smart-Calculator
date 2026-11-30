@@ -1,0 +1,16 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Android build intermediates & local signing key
+android/build/
+android/assets/
+android/release.keystore
+
+# Local Windows shortcut with machine-specific path
+*.lnk
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+.vscode/
