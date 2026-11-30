@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.advcalc.app"
-    android:versionCode="5"
-    android:versionName="1.2.0-special">
+    android:versionCode="6"
+    android:versionName="1.2.1-special">
 
     <uses-sdk
         android:minSdkVersion="24"
