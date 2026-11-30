@@ -2,11 +2,16 @@ package com.advcalc.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
@@ -138,10 +143,52 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void triggerHaptic(final int level) {
+        try {
+            Vibrator vibrator = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                VibratorManager vm = (VibratorManager) getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                if (vm != null) vibrator = vm.getDefaultVibrator();
+            } else {
+                vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            }
+
+            if (vibrator != null && vibrator.hasVibrator()) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    // Android 10+: crisp linear-motor predefined tick (light) / click (confirm)
+                    int effectId = (level >= 1) ? VibrationEffect.EFFECT_CLICK : VibrationEffect.EFFECT_TICK;
+                    vibrator.vibrate(VibrationEffect.createPredefined(effectId));
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    long ms = (level >= 1) ? 16L : 10L;
+                    int amp = (level >= 1) ? 90 : 45;
+                    vibrator.vibrate(VibrationEffect.createOneShot(ms, amp));
+                } else {
+                    vibrator.vibrate((level >= 1) ? 16L : 10L);
+                }
+                return;
+            }
+            // Fallback to View haptic feedback if Vibrator service is unavailable
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (webView != null) {
+                        webView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    }
+                }
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
     public class AndroidBridge {
         @JavascriptInterface
         public void setDarkTheme(boolean dark) {
             applySystemBars(dark);
+        }
+
+        @JavascriptInterface
+        public void haptic(int level) {
+            triggerHaptic(level);
         }
     }
 }

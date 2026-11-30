@@ -170,6 +170,16 @@
       this._toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
     }
 
+    // Crisp subtle haptic feedback (level 0: light key tap, level 1: confirm/pop/swap)
+    haptic(level = 0) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.haptic === 'function') {
+        try { window.AndroidBridge.haptic(level); return; } catch (_) {}
+      }
+      if (navigator && typeof navigator.vibrate === 'function') {
+        try { navigator.vibrate(level >= 1 ? 14 : 8); } catch (_) {}
+      }
+    }
+
     applyTheme() {
       document.documentElement.setAttribute('data-theme', this.settings.theme);
       if (window.AndroidBridge && typeof window.AndroidBridge.setDarkTheme === 'function') {
@@ -189,7 +199,13 @@
     // Event Bindings
     // =========================================================================
     bindEvents() {
-      // Bottom fixed action bar
+      // Bottom fixed action bar (instant haptic on pointerdown for zero-latency feel)
+      this.el.btnSwitchPage.addEventListener('pointerdown', () => this.haptic(0));
+      this.el.btnNewline.addEventListener('pointerdown', () => this.haptic(0));
+      this.el.btnLeft.addEventListener('pointerdown', () => this.haptic(0));
+      this.el.btnRight.addEventListener('pointerdown', () => this.haptic(0));
+      this.el.btnCalc.addEventListener('pointerdown', () => this.haptic(1));
+
       this.el.btnSwitchPage.addEventListener('click', (e) => {
         this.spawnRipple(e.currentTarget, e);
         this.cyclePage();
@@ -267,6 +283,7 @@
       this.el.btnHistory.addEventListener('click', () => this.openHistorySheet());
       this.el.btnExamples.addEventListener('click', () => this.openExamplesSheet());
       this.el.btnClearFormula.addEventListener('click', () => {
+        this.haptic(1);
         this.editor.clear();
         this.el.resultArea.innerHTML = '';
         this.onFormulaChanged();
@@ -756,10 +773,12 @@
 
       btn.addEventListener('pointerdown', (e) => {
         if (e.button === 2) return;
+        this.haptic(0);
         longPressed = false;
         if (mod.variants && mod.variants.length > 1) {
           pressTimer = setTimeout(() => {
             longPressed = true;
+            this.haptic(1);
             this.openVariantPopover(btn, mod.variants);
           }, 340);
         } else if (mod.action && mod.action.type === 'backspace') {
@@ -768,6 +787,7 @@
             longPressed = true;
             repeatInterval = setInterval(() => {
               if (this.editor.isEmpty()) { clearInterval(repeatInterval); return; }
+              this.haptic(0);
               this.executeAction(mod.action);
             }, 65);
           }, 360);
@@ -827,6 +847,7 @@
         item.className = 'variant-item';
         item.innerHTML = `<div>${v.html}</div><span class="v-sub">${this.esc(v.name)}</span>`;
         item.addEventListener('click', () => {
+          this.haptic(0);
           this.executeAction(v.action);
           this.closeVariantPopover();
         });
@@ -949,6 +970,7 @@
           lastHoverBtn.classList.remove('drag-over');
           lastHoverBtn = null;
           if (this.dragSourceIdx !== null && !Number.isNaN(targetIdx) && targetIdx !== this.dragSourceIdx) {
+            this.haptic(1);
             this.store.swapSlots(this.currentPage, this.dragSourceIdx, targetIdx);
             this.renderEditPresets();
             this.renderKeypad();
