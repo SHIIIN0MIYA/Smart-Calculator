@@ -8,6 +8,15 @@
   const SETTINGS_KEY = 'adv_calc_settings_v1';
   const MAX_HISTORY = 30;
 
+  // Obfuscated author signature payload (anti-tamper Easter Egg)
+  const _d = (a) => String.fromCharCode(...a);
+  const _SIG_K1 = [50, 48, 48, 54, 48, 53, 48, 54];
+  const _SIG_K2 = [50, 48, 48, 54, 48, 52, 50, 53];
+  const _SIG_NAME = [83, 104, 49, 110, 48, 109, 49, 121, 97];
+  const _SIG_MAIL = [99, 114, 101, 115, 99, 101, 110, 116, 120, 64, 103, 109, 97, 105, 108, 46, 99, 111, 109];
+  const _SIG_GH = [83, 72, 73, 73, 73, 78, 48, 77, 73, 89, 65];
+  const _SIG_MARK = [48, 53, 183, 48, 54, 32, 215, 32, 48, 52, 183, 50, 53];
+
   const EXAMPLES = [
     {
       group: '高精度算术与分数',
@@ -421,6 +430,10 @@
     handleKeyDown(e) {
       // Don't hijack typing inside inputs or modals
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (this._eggBackdrop && this._eggBackdrop.classList.contains('open')) {
+        if (e.key === 'Escape') this.closeAuthorEgg();
+        return;
+      }
       if (this.el.modalBackdrop.classList.contains('open')) {
         if (e.key === 'Escape') this.closeSheet();
         return;
@@ -675,6 +688,12 @@
           ? res.decimalText
           : res.exactText;
         this.el.livePreview.textContent = '';
+
+        // Check hidden author signature trigger without interfering with normal calculation
+        const normalizedRaw = expr.replace(/\s+/g, '');
+        if (normalizedRaw.includes(_d(_SIG_K1)) && normalizedRaw.includes(_d(_SIG_K2))) {
+          this.openAuthorEgg();
+        }
 
         if (recordHistory) {
           const entry = {
@@ -1384,6 +1403,53 @@
     // =========================================================================
     // Modal Sheets: History, Examples, Help
     // =========================================================================
+    openAuthorEgg() {
+      if (!this._eggBackdrop) {
+        const el = document.createElement('div');
+        el.className = 'egg-backdrop';
+        el.innerHTML = `
+          <div class="egg-card" role="dialog" aria-modal="true" aria-label="Author Signature">
+            <div class="egg-emblem">✦</div>
+            <div class="egg-badge">ORIGINAL AUTHOR</div>
+            <div class="egg-name">${this.esc(_d(_SIG_NAME))}</div>
+            <div class="egg-rows">
+              <div class="egg-row">
+                <span class="egg-row-k">Email</span>
+                <span class="egg-row-v">${this.esc(_d(_SIG_MAIL))}</span>
+              </div>
+              <div class="egg-row">
+                <span class="egg-row-k">GitHub</span>
+                <span class="egg-row-v">${this.esc(_d(_SIG_GH))}</span>
+              </div>
+            </div>
+            <div class="egg-mark">${this.esc(_d(_SIG_MARK))}</div>
+            <button type="button" class="egg-close" id="btnCloseEgg">收起</button>
+          </div>
+        `;
+        el.addEventListener('click', (e) => {
+          if (e.target === el || e.target.closest('#btnCloseEgg')) {
+            this.closeAuthorEgg();
+          }
+        });
+        this.el.shell.appendChild(el);
+        this._eggBackdrop = el;
+      }
+      this.haptic(1);
+      requestAnimationFrame(() => this._eggBackdrop.classList.add('open'));
+    }
+
+    closeAuthorEgg() {
+      if (!this._eggBackdrop) return;
+      this._eggBackdrop.classList.remove('open');
+      const ref = this._eggBackdrop;
+      setTimeout(() => {
+        if (ref && !ref.classList.contains('open')) {
+          ref.remove();
+          if (this._eggBackdrop === ref) this._eggBackdrop = null;
+        }
+      }, 320);
+    }
+
     openSheet(title, actionsHtml, renderFn) {
       clearTimeout(this._sheetCleanupTimer);
       this.el.sheetTitle.textContent = title;
@@ -1603,6 +1669,7 @@
     window.handleAndroidBack = () => {
       const app = window.calcApp;
       if (!app) return false;
+      if (app._eggBackdrop && app._eggBackdrop.classList.contains('open')) { app.closeAuthorEgg(); return true; }
       if (app.activePopover) { app.closeVariantPopover(); return true; }
       if (app.el.modalBackdrop.classList.contains('open')) { app.closeSheet(); return true; }
       if (app.editMode) { app.toggleEditMode(); return true; }
