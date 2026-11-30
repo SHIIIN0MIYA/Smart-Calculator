@@ -2,6 +2,9 @@
 
 > **精确到 80 位，自由到每一键。**
 >
+> **在线官网 & 下载页**：[https://shiiin0miya.github.io/Smart-Calculator/](https://shiiin0miya.github.io/Smart-Calculator/)  
+> **在线直接使用计算器**：[https://shiiin0miya.github.io/Smart-Calculator/高级计算器.html](https://shiiin0miya.github.io/Smart-Calculator/%E9%AB%98%E7%BA%A7%E8%AE%A1%E7%AE%97%E5%99%A8.html)
+>
 > 一个零外部依赖、纯离线运行的高精度科学计算器与符号代数工具。内置自研 `BigInt` 任意精度十进制引擎、二维数学公式编辑器、方程/方程组/不等式/符号求导求解器，并将数字核心以外的所有按键彻底模块化，提供 **Windows 独立桌面版 (.exe)**、**Android 手机版 (.apk)** 与 **单文件离线网页版 (.html)**。
 
 ---
