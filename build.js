@@ -11,6 +11,7 @@ const jsFiles = [
   'src/math/cas.js',
   'src/math/editor.js',
   'src/modules/registry.js',
+  'src/ui/fx.js',
   'src/ui/app.js'
 ];
 

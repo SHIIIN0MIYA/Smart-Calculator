@@ -12,10 +12,20 @@
 <body>
   <div class="app-stage">
     <main class="calc-shell" id="calcShell">
+      <!-- True Flowing Ambient Aurora Layer -->
+      <div class="ambient-layer" aria-hidden="true">
+        <div class="ambient-blob ambient-blob-1"></div>
+        <div class="ambient-blob ambient-blob-2"></div>
+        <div class="ambient-blob ambient-blob-3"></div>
+      </div>
+
       <!-- Top Header Bar -->
       <header class="top-bar">
         <div class="top-left">
-          <button class="icon-btn" id="btnTheme" title="切换浅色 / 深色主题" aria-label="切换主题"></button>
+          <button class="theme-swatch-btn" id="btnTheme" title="打开多彩皮肤与动效工坊" aria-label="皮肤与动效">
+            <span class="theme-dot-ring"></span>
+            <span>皮肤</span>
+          </button>
         </div>
         <div class="top-title">计算器</div>
         <div class="top-right">
@@ -38,14 +48,7 @@
             </svg>
             <span>举个例子</span>
           </button>
-          <div class="subbar-right">
-            <div class="live-preview" id="livePreview"></div>
-            <button type="button" class="formula-clear-btn" id="btnClearFormula" title="全部清空 (Esc)" aria-label="全部清空">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-              </svg>
-            </button>
-          </div>
+          <div class="live-preview" id="livePreview"></div>
         </div>
 
         <div class="result-area" id="resultArea"></div>
@@ -65,6 +68,7 @@
         <div class="pill-group">
           <button class="pill-btn" id="btnAngle" title="切换角度制 / 弧度制">角度 DEG</button>
           <button class="pill-btn" id="btnPrec" title="点击切换计算显示精度（15/30/50/80位）">50位</button>
+          <button type="button" class="pill-btn ac-pill-btn" id="btnClearFormula" title="全部清空 (Esc)" aria-label="全部清空">AC</button>
         </div>
       </div>
 
