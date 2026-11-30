@@ -47,6 +47,10 @@
   --overlay-bg: rgba(15, 23, 42, 0.32);
   --glass-bg: rgba(255, 255, 255, 0.94);
 
+  --aurora-1: rgba(56, 189, 248, 0.34);
+  --aurora-2: rgba(129, 140, 248, 0.28);
+  --aurora-3: rgba(147, 197, 253, 0.34);
+
   --radius-app: 26px;
   --radius-key: 11px;
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -56,6 +60,7 @@
   --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
 }
 
+/* 2. 深邃夜空 (Midnight Dark) */
 [data-theme="dark"] {
   --bg-backdrop: linear-gradient(145deg, #0b1120 0%, #111827 50%, #0f172a 100%);
   --surface: #131a26;
@@ -78,12 +83,239 @@
   --key-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
   --key-shadow-active: 0 1px 2px rgba(0, 0, 0, 0.45);
 
+  --accent: #4dabff;
+  --accent-soft: rgba(77, 171, 255, 0.16);
+  --accent-border: rgba(77, 171, 255, 0.42);
   --pill-bg: #1e293b;
   --pill-hover: #283548;
   --card-bg: #172334;
   --card-border: #253b57;
   --overlay-bg: rgba(2, 6, 23, 0.62);
   --glass-bg: rgba(24, 33, 49, 0.94);
+
+  --aurora-1: rgba(56, 189, 248, 0.34);
+  --aurora-2: rgba(99, 102, 241, 0.34);
+  --aurora-3: rgba(14, 165, 233, 0.28);
+}
+
+/* 3. 樱花奶霜 (Sakura Bloom) */
+[data-theme="sakura"] {
+  --bg-backdrop: linear-gradient(145deg, #fff0f5 0%, #ffe4ee 50%, #fdf2f8 100%);
+  --surface: #fffafc;
+  --surface-alt: #fff1f6;
+  --keypad-bg: #fdf0f5;
+  --text-primary: #3b1d2e;
+  --text-secondary: #834b66;
+  --text-muted: #ba8aa0;
+  --border-subtle: rgba(219, 39, 119, 0.1);
+  --border-light: #fae1eb;
+
+  --key-white: #ffffff;
+  --key-white-hover: #fff8fb;
+  --key-blue-tint: #ffe7f0;
+  --key-blue-tint-hover: #ffd9e7;
+  --key-op-text: #e11d74;
+  --key-primary-bg: linear-gradient(135deg, #ff74a4 0%, #e83e80 100%);
+  --key-primary-hover: linear-gradient(135deg, #ff85af 0%, #f0488a 100%);
+  --key-primary-shadow: 0 5px 15px rgba(232, 62, 128, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  --key-shadow: 0 2px 6px rgba(190, 24, 93, 0.07), 0 1px 1px rgba(190, 24, 93, 0.04);
+
+  --accent: #e83e80;
+  --accent-soft: rgba(232, 62, 128, 0.12);
+  --accent-border: rgba(232, 62, 128, 0.36);
+  --pill-bg: #fce7f0;
+  --pill-hover: #fad5e5;
+  --card-bg: #fff5f9;
+  --card-border: #fbcfe0;
+  --glass-bg: rgba(255, 248, 251, 0.94);
+
+  --aurora-1: rgba(255, 116, 164, 0.36);
+  --aurora-2: rgba(244, 114, 182, 0.3);
+  --aurora-3: rgba(251, 207, 232, 0.48);
+}
+
+/* 4. 抹茶清露 (Matcha Zen) */
+[data-theme="matcha"] {
+  --bg-backdrop: linear-gradient(145deg, #edf7f1 0%, #e1f1e7 50%, #f1f8f4 100%);
+  --surface: #fbfefc;
+  --surface-alt: #f0f7f3;
+  --keypad-bg: #eef5f1;
+  --text-primary: #173026;
+  --text-secondary: #486b5c;
+  --text-muted: #84a395;
+  --border-subtle: rgba(16, 122, 87, 0.09);
+  --border-light: #dfece5;
+
+  --key-white: #ffffff;
+  --key-white-hover: #f7fcf9;
+  --key-blue-tint: #e3f4eb;
+  --key-blue-tint-hover: #d4ecdf;
+  --key-op-text: #159467;
+  --key-primary-bg: linear-gradient(135deg, #34c98e 0%, #159969 100%);
+  --key-primary-hover: linear-gradient(135deg, #3fd499 0%, #19a874 100%);
+  --key-primary-shadow: 0 5px 15px rgba(21, 153, 105, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --key-shadow: 0 2px 6px rgba(16, 100, 70, 0.065), 0 1px 1px rgba(16, 100, 70, 0.04);
+
+  --accent: #169c6b;
+  --accent-soft: rgba(22, 156, 107, 0.12);
+  --accent-border: rgba(22, 156, 107, 0.36);
+  --pill-bg: #e5f2eb;
+  --pill-hover: #d6eadf;
+  --card-bg: #f3fbf7;
+  --card-border: #cde9da;
+  --glass-bg: rgba(248, 253, 250, 0.94);
+
+  --aurora-1: rgba(52, 211, 153, 0.34);
+  --aurora-2: rgba(45, 212, 191, 0.28);
+  --aurora-3: rgba(167, 243, 208, 0.44);
+}
+
+/* 5. 落日橘光 (Sunset Amber) */
+[data-theme="sunset"] {
+  --bg-backdrop: linear-gradient(145deg, #fff3e8 0%, #ffe6d5 50%, #fff0e6 100%);
+  --surface: #fffcf9;
+  --surface-alt: #fff4eb;
+  --keypad-bg: #fcf2ea;
+  --text-primary: #331c10;
+  --text-secondary: #7c523c;
+  --text-muted: #b58d78;
+  --border-subtle: rgba(234, 88, 12, 0.1);
+  --border-light: #f9e4d4;
+
+  --key-white: #ffffff;
+  --key-white-hover: #fff9f4;
+  --key-blue-tint: #ffece0;
+  --key-blue-tint-hover: #ffe0cc;
+  --key-op-text: #ea580c;
+  --key-primary-bg: linear-gradient(135deg, #ff9947 0%, #f05228 100%);
+  --key-primary-hover: linear-gradient(135deg, #ffa65c 0%, #f55f36 100%);
+  --key-primary-shadow: 0 5px 15px rgba(240, 82, 40, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  --key-shadow: 0 2px 6px rgba(194, 65, 12, 0.07), 0 1px 1px rgba(194, 65, 12, 0.04);
+
+  --accent: #eb5e28;
+  --accent-soft: rgba(235, 94, 40, 0.12);
+  --accent-border: rgba(235, 94, 40, 0.38);
+  --pill-bg: #fdeadc;
+  --pill-hover: #fbdcc5;
+  --card-bg: #fff7f0;
+  --card-border: #fddcc4;
+  --glass-bg: rgba(255, 250, 246, 0.94);
+
+  --aurora-1: rgba(255, 153, 71, 0.36);
+  --aurora-2: rgba(251, 113, 133, 0.3);
+  --aurora-3: rgba(253, 224, 71, 0.28);
+}
+
+/* 6. 赛博霓虹 (Cyber Neon) */
+[data-theme="cyber"] {
+  --bg-backdrop: radial-gradient(circle at 20% 10%, #241046 0%, #0d0a1a 55%, #070b18 100%);
+  --surface: #120e24;
+  --surface-alt: #1b1533;
+  --keypad-bg: #0e0a1d;
+  --text-primary: #f5f3ff;
+  --text-secondary: #a5b4fc;
+  --text-muted: #6d729c;
+  --border-subtle: rgba(168, 85, 247, 0.22);
+  --border-light: rgba(56, 189, 248, 0.15);
+
+  --key-white: #1a1533;
+  --key-white-hover: #241d45;
+  --key-blue-tint: #231847;
+  --key-blue-tint-hover: #2f205e;
+  --key-op-text: #22e6ff;
+  --key-primary-bg: linear-gradient(135deg, #00d2ff 0%, #a855f7 60%, #ec4899 100%);
+  --key-primary-hover: linear-gradient(135deg, #29ddff 0%, #b96bff 60%, #f45ca8 100%);
+  --key-primary-shadow: 0 0 22px rgba(168, 85, 247, 0.5), 0 4px 14px rgba(0, 210, 255, 0.32);
+  --key-shadow: 0 2px 8px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(168, 85, 247, 0.16);
+  --key-shadow-active: 0 1px 2px rgba(0, 0, 0, 0.6);
+
+  --accent: #22e6ff;
+  --accent-soft: rgba(34, 230, 255, 0.14);
+  --accent-border: rgba(34, 230, 255, 0.45);
+  --pill-bg: #1f193b;
+  --pill-hover: #2c2452;
+  --card-bg: rgba(31, 23, 62, 0.85);
+  --card-border: rgba(34, 230, 255, 0.32);
+  --overlay-bg: rgba(7, 4, 18, 0.72);
+  --glass-bg: rgba(24, 18, 48, 0.94);
+
+  --aurora-1: rgba(0, 210, 255, 0.38);
+  --aurora-2: rgba(236, 72, 153, 0.36);
+  --aurora-3: rgba(139, 92, 246, 0.38);
+}
+
+/* 7. 液态玻璃 (Liquid Glass) */
+[data-theme="glass"] {
+  --bg-backdrop: linear-gradient(135deg, #c7e6ff 0%, #e4d5ff 45%, #ffd9ec 100%);
+  --surface: rgba(255, 255, 255, 0.68);
+  --surface-alt: rgba(255, 255, 255, 0.56);
+  --keypad-bg: rgba(255, 255, 255, 0.36);
+  --text-primary: #172038;
+  --text-secondary: #43506d;
+  --text-muted: #7886a3;
+  --border-subtle: rgba(255, 255, 255, 0.65);
+  --border-light: rgba(255, 255, 255, 0.5);
+
+  --key-white: rgba(255, 255, 255, 0.68);
+  --key-white-hover: rgba(255, 255, 255, 0.86);
+  --key-blue-tint: rgba(224, 240, 255, 0.72);
+  --key-blue-tint-hover: rgba(212, 234, 255, 0.9);
+  --key-op-text: #4f46e5;
+  --key-primary-bg: linear-gradient(135deg, #6366f1 0%, #3b82f6 55%, #06b6d4 100%);
+  --key-primary-hover: linear-gradient(135deg, #7477f7 0%, #4d90fc 55%, #16c6e3 100%);
+  --key-primary-shadow: 0 6px 18px rgba(99, 102, 241, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.55);
+  --key-shadow: 0 3px 10px rgba(31, 41, 80, 0.08), inset 0 1px 1px rgba(255, 255, 255, 0.85);
+
+  --accent: #4f46e5;
+  --accent-soft: rgba(79, 70, 229, 0.12);
+  --accent-border: rgba(79, 70, 229, 0.38);
+  --pill-bg: rgba(255, 255, 255, 0.62);
+  --pill-hover: rgba(255, 255, 255, 0.86);
+  --card-bg: rgba(255, 255, 255, 0.72);
+  --card-border: rgba(255, 255, 255, 0.85);
+  --glass-bg: rgba(255, 255, 255, 0.86);
+
+  --aurora-1: rgba(99, 102, 241, 0.42);
+  --aurora-2: rgba(236, 72, 153, 0.36);
+  --aurora-3: rgba(56, 189, 248, 0.4);
+}
+
+/* 8. 复古黑胶 (Retro Amber Industrial) */
+[data-theme="retro"] {
+  --bg-backdrop: linear-gradient(145deg, #171615 0%, #23211e 50%, #161513 100%);
+  --surface: #1f1e1c;
+  --surface-alt: #282623;
+  --keypad-bg: #191816;
+  --text-primary: #f5efe6;
+  --text-secondary: #b8aea0;
+  --text-muted: #787066;
+  --border-subtle: rgba(245, 166, 35, 0.14);
+  --border-light: rgba(255, 245, 230, 0.08);
+
+  --key-white: #2a2825;
+  --key-white-hover: #34312d;
+  --key-blue-tint: #332e28;
+  --key-blue-tint-hover: #3f3932;
+  --key-op-text: #f5a623;
+  --key-primary-bg: linear-gradient(180deg, #ffb83f 0%, #e08b14 100%);
+  --key-primary-hover: linear-gradient(180deg, #ffc45c 0%, #eb971e 100%);
+  --key-primary-shadow: 0 4px 14px rgba(245, 166, 35, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --key-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --key-shadow-active: 0 1px 0 rgba(0, 0, 0, 0.55);
+
+  --accent: #f5a623;
+  --accent-soft: rgba(245, 166, 35, 0.16);
+  --accent-border: rgba(245, 166, 35, 0.44);
+  --pill-bg: #2c2925;
+  --pill-hover: #38342f;
+  --card-bg: #272420;
+  --card-border: rgba(245, 166, 35, 0.25);
+  --overlay-bg: rgba(8, 7, 6, 0.72);
+  --glass-bg: rgba(34, 32, 28, 0.94);
+
+  --aurora-1: rgba(245, 166, 35, 0.32);
+  --aurora-2: rgba(234, 88, 12, 0.26);
+  --aurora-3: rgba(251, 191, 36, 0.24);
 }
 
 *, *::before, *::after {
@@ -328,23 +560,27 @@ html, body {
 .fe-frac {
   display: inline-flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   vertical-align: middle;
-  margin: 0 3px;
-  font-size: 0.76em;
-  line-height: 1.15;
+  margin: 0 4px;
+  font-size: 0.78em;
+  line-height: 1.2;
 }
 .fe-num {
-  padding: 0 5px 2px;
-  border-bottom: 1.6px solid var(--text-primary);
-  min-width: 1.1em;
+  width: 100%;
+  padding: 0 6px 3px;
+  border-bottom: 1.7px solid var(--text-primary);
+  min-width: 1.2em;
   display: inline-flex;
+  align-items: center;
   justify-content: center;
 }
 .fe-den {
-  padding: 2px 5px 0;
-  min-width: 1.1em;
+  width: 100%;
+  padding: 4px 6px 0;
+  min-width: 1.2em;
   display: inline-flex;
+  align-items: center;
   justify-content: center;
 }
 .fe-mixedfrac { align-items: center; gap: 2px; }
@@ -402,55 +638,15 @@ html, body {
 .example-trigger:hover { color: var(--accent); background: var(--accent-soft); padding-left: 8px; }
 .example-trigger:active { transform: scale(0.95); }
 
-.subbar-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  min-width: 0;
-  flex: 1;
-}
-
 .live-preview {
   font-size: 14px;
   color: var(--text-muted);
   font-family: var(--font-mono);
-  max-width: 100%;
+  max-width: 60%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   transition: opacity 0.2s;
-}
-
-.formula-clear-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: none;
-  background: var(--pill-bg);
-  color: var(--text-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  opacity: 0;
-  transform: scale(0.7);
-  pointer-events: none;
-  transition: opacity 0.22s var(--ease-out), transform 0.24s var(--spring), background 0.18s, color 0.18s;
-}
-.formula-clear-btn.visible {
-  opacity: 1;
-  transform: scale(1);
-  pointer-events: auto;
-}
-.formula-clear-btn:hover {
-  background: rgba(239, 68, 68, 0.14);
-  color: var(--danger);
-  transform: scale(1.08);
-}
-.formula-clear-btn:active {
-  transform: scale(0.88);
 }
 
 /* ==========================================================================
@@ -516,6 +712,11 @@ html, body {
   transition: background 0.18s, color 0.18s;
 }
 .res-mini-btn:hover { background: var(--accent-soft); color: var(--accent); }
+.res-mini-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
 
 .res-exact {
   font-size: 24px;
@@ -563,14 +764,27 @@ html, body {
 .m-frac {
   display: inline-flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   vertical-align: middle;
   font-size: 0.78em;
-  line-height: 1.1;
-  margin: 0 2px;
+  line-height: 1.15;
+  margin: 0 3px;
 }
-.m-num { border-bottom: 1.5px solid currentColor; padding: 0 4px 1px; }
-.m-den { padding: 1px 4px 0; }
+.m-num {
+  width: 100%;
+  text-align: center;
+  border-bottom: 1.6px solid currentColor;
+  padding: 0 5px 2px;
+  display: inline-flex;
+  justify-content: center;
+}
+.m-den {
+  width: 100%;
+  text-align: center;
+  padding: 3px 5px 0;
+  display: inline-flex;
+  justify-content: center;
+}
 .m-sqrt { display: inline-flex; align-items: center; }
 .m-rad-body { border-top: 1.5px solid currentColor; padding: 1px 3px 0 2px; }
 .m-sup { font-size: 0.65em; }
@@ -617,6 +831,51 @@ html, body {
   background: var(--accent);
   color: #ffffff;
   box-shadow: 0 3px 10px rgba(54, 157, 244, 0.35);
+}
+
+/* Fixed thumb-zone AC pill (right above ⌫, smoothly expands when content exists) */
+.pill-btn.ac-pill-btn {
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--danger);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  max-width: 0;
+  padding: 0;
+  margin-left: -6px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform: scale(0.82);
+  transition: max-width 0.28s var(--ease-out), padding 0.28s var(--ease-out), margin-left 0.28s var(--ease-out), opacity 0.22s, transform 0.28s var(--spring), background 0.18s, color 0.18s;
+}
+.pill-btn.ac-pill-btn.visible {
+  max-width: 48px;
+  padding: 0 11px;
+  margin-left: 0;
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+.pill-btn.ac-pill-btn:hover {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+/* Smart AC transformation on the Backspace key right after calculation */
+.key-btn.is-smart-ac {
+  background: rgba(239, 68, 68, 0.12) !important;
+  color: var(--danger) !important;
+  font-weight: 700;
+  font-size: 16.5px;
+  letter-spacing: 0.4px;
+  animation: smartAcPop 0.3s var(--spring) both;
+}
+.key-btn.is-smart-ac:hover {
+  background: rgba(239, 68, 68, 0.2) !important;
+}
+@keyframes smartAcPop {
+  0% { transform: scale(0.82) rotateX(40deg); opacity: 0.6; }
+  100% { transform: scale(1) rotateX(0deg); opacity: 1; }
 }
 
 /* ==========================================================================
@@ -1282,15 +1541,383 @@ html, body {
   font-size: 13.5px;
 }
 
+/* ==========================================================================
+   Experimental Colorful & Rich Motion Layer
+   ========================================================================== */
+
+/* Liquid Glass shell translucency & frosted glass keycaps */
+[data-theme="glass"] .calc-shell {
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+}
+[data-theme="glass"] .top-bar,
+[data-theme="glass"] .display-zone,
+[data-theme="glass"] .pill-bar {
+  background: transparent;
+}
+[data-theme="glass"] .key-btn:not(.style-empty):not(.style-primary) {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+}
+
+/* Cyber Neon subtle glowing primary & focus */
+[data-theme="cyber"] .key-btn.style-primary {
+  animation: cyberGlow 3.2s ease-in-out infinite alternate;
+}
+@keyframes cyberGlow {
+  from { box-shadow: 0 0 14px rgba(0, 210, 255, 0.45), 0 4px 12px rgba(168, 85, 247, 0.35); }
+  to { box-shadow: 0 0 24px rgba(236, 72, 153, 0.58), 0 4px 18px rgba(0, 210, 255, 0.48); }
+}
+
+/* Ambient True-Flowing Aurora Layer inside shell */
+.ambient-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out);
+}
+body.fx-ambient .ambient-layer { opacity: 1; }
+.ambient-blob {
+  position: absolute;
+  border-radius: 44% 56% 52% 48% / 48% 44% 56% 52%;
+  filter: blur(56px);
+  will-change: transform;
+}
+.ambient-blob-1 {
+  width: 310px;
+  height: 290px;
+  top: -90px;
+  left: -80px;
+  background: radial-gradient(circle at 40% 40%, var(--aurora-1) 0%, transparent 72%);
+  animation: auroraFlow1 16s ease-in-out infinite;
+}
+.ambient-blob-2 {
+  width: 320px;
+  height: 300px;
+  top: 70px;
+  right: -95px;
+  background: radial-gradient(circle at 60% 45%, var(--aurora-2) 0%, transparent 72%);
+  animation: auroraFlow2 21s ease-in-out infinite;
+}
+.ambient-blob-3 {
+  width: 290px;
+  height: 270px;
+  top: 190px;
+  left: 35px;
+  background: radial-gradient(circle at 50% 50%, var(--aurora-3) 0%, transparent 72%);
+  animation: auroraFlow3 26s ease-in-out infinite;
+}
+
+/* Wide, slow, continuous organic figure-8 / orbital fluid drift */
+@keyframes auroraFlow1 {
+  0%   { transform: translate3d(0px, 0px, 0) scale(1) rotate(0deg); }
+  25%  { transform: translate3d(170px, 45px, 0) scale(1.18, 0.92) rotate(55deg); }
+  50%  { transform: translate3d(230px, 190px, 0) scale(0.95, 1.15) rotate(130deg); }
+  75%  { transform: translate3d(60px, 145px, 0) scale(1.12, 1.04) rotate(220deg); }
+  100% { transform: translate3d(0px, 0px, 0) scale(1) rotate(360deg); }
+}
+@keyframes auroraFlow2 {
+  0%   { transform: translate3d(0px, 0px, 0) scale(1.05) rotate(0deg); }
+  30%  { transform: translate3d(-210px, -55px, 0) scale(0.92, 1.18) rotate(-80deg); }
+  60%  { transform: translate3d(-165px, 185px, 0) scale(1.2, 0.95) rotate(-190deg); }
+  85%  { transform: translate3d(25px, 120px, 0) scale(1.02, 1.1) rotate(-295deg); }
+  100% { transform: translate3d(0px, 0px, 0) scale(1.05) rotate(-360deg); }
+}
+@keyframes auroraFlow3 {
+  0%   { transform: translate3d(0px, 0px, 0) scale(0.95) rotate(0deg); }
+  28%  { transform: translate3d(-95px, -145px, 0) scale(1.22, 0.94) rotate(75deg); }
+  58%  { transform: translate3d(155px, -110px, 0) scale(1.04, 1.18) rotate(185deg); }
+  82%  { transform: translate3d(120px, 85px, 0) scale(1.15, 0.92) rotate(280deg); }
+  100% { transform: translate3d(0px, 0px, 0) scale(0.95) rotate(360deg); }
+}
+
+/* Keep interactive layers above ambient aurora */
+.top-bar, .display-zone, .pill-bar, .edit-banner, .page-tabs, .keypad-container {
+  position: relative;
+  z-index: 2;
+}
+body.fx-ambient .top-bar,
+body.fx-ambient .display-zone,
+body.fx-ambient .pill-bar {
+  background: transparent;
+}
+body.fx-ambient .result-card {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Staggered keycap reveal on page switch */
+.keypad-grid.anim-slide-left .key-btn,
+.keypad-grid.anim-slide-right .key-btn {
+  animation: keyCascade 0.34s var(--spring) both;
+}
+@keyframes keyCascade {
+  from { opacity: 0; transform: translateY(10px) scale(0.88); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Theme Button Rainbow Swatch Icon */
+.theme-swatch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px 0 8px;
+  height: 32px;
+  border-radius: 99px;
+  border: 1px solid var(--border-subtle);
+  background: var(--pill-bg);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.2s var(--spring), background 0.2s, border-color 0.2s;
+}
+.theme-swatch-btn:hover { background: var(--pill-hover); border-color: var(--accent-border); }
+.theme-swatch-btn:active { transform: scale(0.93); }
+.theme-dot-ring {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: conic-gradient(#369df4, #ec4899, #f59e0b, #10b981, #8b5cf6, #369df4);
+  box-shadow: 0 0 0 1.5px var(--surface);
+  flex-shrink: 0;
+}
+
+/* Theme & FX Studio Sheet UI */
+.studio-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  margin: 4px 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin-bottom: 18px;
+}
+.theme-card {
+  border: 1.5px solid var(--border-subtle);
+  background: var(--surface-alt);
+  border-radius: 14px;
+  padding: 10px 11px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: transform 0.2s var(--spring), border-color 0.2s, box-shadow 0.2s;
+}
+.theme-card:hover { transform: translateY(-2px); border-color: var(--accent-border); }
+.theme-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.theme-preview {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+}
+.theme-preview-accent {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 16px;
+  height: 10px;
+  border-radius: 4px;
+}
+.theme-info-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.theme-info-desc { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+.fx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-subtle);
+}
+.fx-row-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.fx-row-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+.fx-seg {
+  display: inline-flex;
+  background: var(--pill-bg);
+  padding: 3px;
+  border-radius: 99px;
+  gap: 2px;
+}
+.fx-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 9px;
+  border-radius: 99px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+.fx-seg-btn.active {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   AC Clear & Recovery Animation: 120fps Per-Symbol Code-Block Dissolve
+   ========================================================================== */
+.key-btn.ac-restore-anim {
+  animation: acFlipBack 0.42s var(--spring) both;
+}
+@keyframes acFlipBack {
+  0% { transform: scale(0.8) rotateX(-60deg); opacity: 0.5; }
+  100% { transform: scale(1) rotateX(0deg); opacity: 1; }
+}
+
+.formula-placeholder.placeholder-reveal {
+  animation: placeholderFadeIn 0.44s var(--ease-out) both;
+}
+@keyframes placeholderFadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 0.65; transform: translateY(0); }
+}
+
+/* Allow rising code-blocks to float freely above the formula box without top clipping */
+.formula-box:has(.ac-blocks-active) {
+  overflow: visible;
+}
+
+/* Gently fade out structural bars (fraction line & radical top bar) so individual symbols detach cleanly */
+.formula-content.ac-blocks-active .fe-num,
+.formula-content.ac-blocks-active .fe-rad-body {
+  border-color: transparent !important;
+  transition: border-color 0.24s var(--ease-out);
+}
+.formula-content.ac-blocks-active .fe-caret {
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+/* Pure GPU-composited per-symbol code-block chip upward dissolve (zero blur repaint!) */
+.ac-block-chip {
+  display: inline-block !important;
+  border-radius: 6px;
+  padding: 0 2px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+  will-change: transform, opacity;
+  animation: acBlockRise 0.58s cubic-bezier(0.16, 1, 0.3, 1) var(--blk-delay, 0ms) forwards !important;
+}
+@keyframes acBlockRise {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(0, -5px, 0) scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--blk-dx, 0px), var(--blk-dy, -44px), 0) scale(0.74);
+  }
+}
+
+/* Result card staggered inner rows dissolve smoothly as code-blocks */
+.result-card.ac-card-dissolving {
+  transition: background 0.35s var(--ease-out), border-color 0.35s var(--ease-out), opacity 0.45s var(--ease-out) 0.16s;
+  background: transparent !important;
+  border-color: transparent !important;
+  pointer-events: none;
+}
+.ac-res-block {
+  border-radius: 10px;
+  will-change: transform, opacity;
+  animation: acResBlockRise 0.54s cubic-bezier(0.16, 1, 0.3, 1) var(--blk-delay, 0ms) forwards !important;
+}
+@keyframes acResBlockRise {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  20% {
+    opacity: 0.95;
+    transform: translate3d(0, -4px, 0) scale(0.99);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -34px, 0) scale(0.92);
+  }
+}
+
+.fx-toggle {
+  width: 42px;
+  height: 24px;
+  border-radius: 99px;
+  border: none;
+  background: var(--pill-hover);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.24s;
+  flex-shrink: 0;
+}
+.fx-toggle::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+  transition: transform 0.26s var(--spring);
+}
+.fx-toggle.on { background: var(--accent); }
+.fx-toggle.on::after { transform: translateX(18px); }
+
+
   </style>
 </head>
 <body>
   <div class="app-stage">
     <main class="calc-shell" id="calcShell">
+      <!-- True Flowing Ambient Aurora Layer -->
+      <div class="ambient-layer" aria-hidden="true">
+        <div class="ambient-blob ambient-blob-1"></div>
+        <div class="ambient-blob ambient-blob-2"></div>
+        <div class="ambient-blob ambient-blob-3"></div>
+      </div>
+
       <!-- Top Header Bar -->
       <header class="top-bar">
         <div class="top-left">
-          <button class="icon-btn" id="btnTheme" title="切换浅色 / 深色主题" aria-label="切换主题"></button>
+          <button class="theme-swatch-btn" id="btnTheme" title="打开多彩皮肤与动效工坊" aria-label="皮肤与动效">
+            <span class="theme-dot-ring"></span>
+            <span>皮肤</span>
+          </button>
         </div>
         <div class="top-title">计算器</div>
         <div class="top-right">
@@ -1313,14 +1940,7 @@ html, body {
             </svg>
             <span>举个例子</span>
           </button>
-          <div class="subbar-right">
-            <div class="live-preview" id="livePreview"></div>
-            <button type="button" class="formula-clear-btn" id="btnClearFormula" title="全部清空 (Esc)" aria-label="全部清空">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-              </svg>
-            </button>
-          </div>
+          <div class="live-preview" id="livePreview"></div>
         </div>
 
         <div class="result-area" id="resultArea"></div>
@@ -1340,6 +1960,7 @@ html, body {
         <div class="pill-group">
           <button class="pill-btn" id="btnAngle" title="切换角度制 / 弧度制">角度 DEG</button>
           <button class="pill-btn" id="btnPrec" title="点击切换计算显示精度（15/30/50/80位）">50位</button>
+          <button type="button" class="pill-btn ac-pill-btn" id="btnClearFormula" title="全部清空 (Esc)" aria-label="全部清空">AC</button>
         </div>
       </div>
 
@@ -1414,13 +2035,23 @@ html, body {
   const DEFAULT_PREC = 76;
   const POW10_CACHE = new Map();
   const CONST_CACHE = { pi: new Map(), e: new Map(), ln2: new Map(), ln10: new Map() };
+  const MAX_CONST_CACHE_ENTRIES = 8;
+
+  function cacheConst(map, key, val) {
+    if (map.size >= MAX_CONST_CACHE_ENTRIES) {
+      const oldest = map.keys().next().value;
+      map.delete(oldest);
+    }
+    map.set(key, val);
+    return val;
+  }
 
   function pow10(n) {
     if (n <= 0) return 1n;
     let cached = POW10_CACHE.get(n);
     if (cached !== undefined) return cached;
     cached = 10n ** BigInt(n);
-    if (n <= 400) POW10_CACHE.set(n, cached);
+    if (n <= 240 && POW10_CACHE.size < 180) POW10_CACHE.set(n, cached);
     return cached;
   }
 
@@ -1788,8 +2419,7 @@ html, body {
 
       const piInt = 4n * (4n * atanInv(5n) - atanInv(239n));
       const res = new BigDec(piInt, -(prec + extra)).roundPrec(prec);
-      CONST_CACHE.pi.set(prec, res);
-      return res;
+      return cacheConst(CONST_CACHE.pi, prec, res);
     }
 
     static E(prec = DEFAULT_PREC) {
@@ -1806,8 +2436,7 @@ html, body {
         i += 1n;
       }
       const res = new BigDec(sum, -(prec + extra)).roundPrec(prec);
-      CONST_CACHE.e.set(prec, res);
-      return res;
+      return cacheConst(CONST_CACHE.e, prec, res);
     }
 
     // Fast ln(small integer) using atanh series
@@ -1851,16 +2480,14 @@ html, body {
       const cached = CONST_CACHE.ln2.get(prec);
       if (cached) return cached;
       const res = BigDec._lnInt(2, prec);
-      CONST_CACHE.ln2.set(prec, res);
-      return res;
+      return cacheConst(CONST_CACHE.ln2, prec, res);
     }
 
     static LN10(prec = DEFAULT_PREC) {
       const cached = CONST_CACHE.ln10.get(prec);
       if (cached) return cached;
       const res = BigDec._lnInt(10, prec);
-      CONST_CACHE.ln10.set(prec, res);
-      return res;
+      return cacheConst(CONST_CACHE.ln10, prec, res);
     }
 
     static exp(xVal, prec = DEFAULT_PREC) {
@@ -2291,6 +2918,19 @@ html, body {
       }
 
       // Scientific notation
+      let mantissa = digits[0] + (len > 1 ? '.' + digits.slice(1) : '');
+      mantissa = mantissa.replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '');
+      return (neg ? '-' : '') + mantissa + ' × 10^' + mag;
+    }
+
+    formatScientific(displayDigits = 50) {
+      if (this.m === 0n) return '0 × 10^0';
+      const r = this.roundPrec(displayDigits);
+      if (r.m === 0n) return '0 × 10^0';
+      const neg = r.m < 0n;
+      const digits = bigAbs(r.m).toString();
+      const len = digits.length;
+      const mag = len + r.e - 1;
       let mantissa = digits[0] + (len > 1 ? '.' + digits.slice(1) : '');
       mantissa = mantissa.replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '');
       return (neg ? '-' : '') + mantissa + ' × 10^' + mag;
@@ -5633,6 +6273,57 @@ html, body {
 })(typeof window !== 'undefined' ? window : globalThis);
 
 
+// === src/ui/fx.js ===
+/**
+ * ThemeCatalog - 8 Flagship Themes for Smart Calculator
+ */
+(function (root) {
+  'use strict';
+
+  const THEMES = [
+    {
+      id: 'light', name: '晴空原版', desc: '纯净冰川蓝白', dark: false,
+      previewBg: 'linear-gradient(135deg,#ffffff,#ebf5ff)', previewAccent: '#369df4'
+    },
+    {
+      id: 'dark', name: '深邃夜空', desc: '暗夜冰蓝护眼', dark: true,
+      previewBg: 'linear-gradient(135deg,#131a26,#1b2f4a)', previewAccent: '#4dabff'
+    },
+    {
+      id: 'sakura', name: '樱花奶霜', desc: '温柔粉雾绯樱', dark: false,
+      previewBg: 'linear-gradient(135deg,#fff5f9,#ffd6e7)', previewAccent: '#e83e80'
+    },
+    {
+      id: 'matcha', name: '抹茶清露', desc: '治愈竹青森绿', dark: false,
+      previewBg: 'linear-gradient(135deg,#f6fcf8,#d4f0e1)', previewAccent: '#169c6b'
+    },
+    {
+      id: 'sunset', name: '落日橘光', desc: '暖意珊瑚琥珀', dark: false,
+      previewBg: 'linear-gradient(135deg,#fff7f0,#ffdcc2)', previewAccent: '#eb5e28'
+    },
+    {
+      id: 'cyber', name: '赛博霓虹', desc: '电光紫青双辉', dark: true,
+      previewBg: 'linear-gradient(135deg,#1a1038,#2a124d)', previewAccent: '#22e6ff'
+    },
+    {
+      id: 'glass', name: '液态玻璃', desc: '极光磨砂通透', dark: false,
+      previewBg: 'linear-gradient(135deg,#c7e6ff,#e4d5ff,#ffd9ec)', previewAccent: '#4f46e5'
+    },
+    {
+      id: 'retro', name: '复古黑胶', desc: '炭黑琥珀工业', dark: true,
+      previewBg: 'linear-gradient(135deg,#1f1e1c,#332e28)', previewAccent: '#f5a623'
+    }
+  ];
+
+  function getThemeMeta(id) {
+    return THEMES.find(t => t.id === id) || THEMES[0];
+  }
+
+  root.FX_THEMES = THEMES;
+  root.getThemeMeta = getThemeMeta;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+
 // === src/ui/app.js ===
 /**
  * App Controller - Connects FormulaEditor, CAS Engine, ModuleStore, and Animated UI.
@@ -5642,6 +6333,7 @@ html, body {
 
   const HISTORY_KEY = 'adv_calc_history_v1';
   const SETTINGS_KEY = 'adv_calc_settings_v1';
+  const MAX_HISTORY = 30;
 
   const EXAMPLES = [
     {
@@ -5714,6 +6406,10 @@ html, body {
       this.store = new window.ModuleRegistry.ModuleStore();
       this.currentPage = 0;
       this.editMode = false;
+      this.justCalculated = false;
+      this.clearAnimTimer = null;
+      this.lastResultObj = null;
+      this.sciMode = false;
       this.lastAnswer = '';
       this.settings = this.loadSettings();
       this.history = this.loadHistory();
@@ -5725,6 +6421,7 @@ html, body {
 
       this.cacheDOM();
       this.applyTheme();
+      this.applyFXSettings();
       this.updateSettingPills();
       this.bindEvents();
       this.renderFormula();
@@ -5775,11 +6472,18 @@ html, body {
     }
 
     loadSettings() {
+      const defaults = {
+        angleMode: 'DEG',
+        displayDigits: 50,
+        theme: 'light',
+        ambient: true,
+        acBlocks: true
+      };
       try {
         const raw = localStorage.getItem(SETTINGS_KEY);
-        if (raw) return { angleMode: 'DEG', displayDigits: 50, theme: 'light', ...JSON.parse(raw) };
+        if (raw) return { ...defaults, ...JSON.parse(raw) };
       } catch (_) {}
-      return { angleMode: 'DEG', displayDigits: 50, theme: 'light' };
+      return defaults;
     }
 
     saveSettings() {
@@ -5789,13 +6493,32 @@ html, body {
     loadHistory() {
       try {
         const raw = localStorage.getItem(HISTORY_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) {
+            if (arr.length > MAX_HISTORY) {
+              const trimmed = arr.slice(0, MAX_HISTORY);
+              try { localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed)); } catch (_) {}
+              return trimmed;
+            }
+            return arr;
+          }
+        }
       } catch (_) {}
       return [];
     }
 
     saveHistory() {
-      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(this.history.slice(0, 60))); } catch (_) {}
+      if (this.history.length > MAX_HISTORY) {
+        this.history.length = MAX_HISTORY;
+      }
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(this.history));
+      } catch (_) {
+        // Storage quota safeguard: trim oldest half and retry once
+        this.history.length = Math.min(this.history.length, Math.floor(MAX_HISTORY / 2));
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(this.history)); } catch (__) {}
+      }
     }
 
     showToast(msg) {
@@ -5817,13 +6540,15 @@ html, body {
     }
 
     applyTheme() {
-      document.documentElement.setAttribute('data-theme', this.settings.theme);
+      const meta = window.getThemeMeta ? window.getThemeMeta(this.settings.theme) : { id: this.settings.theme, dark: this.settings.theme === 'dark' };
+      document.documentElement.setAttribute('data-theme', meta.id);
       if (window.AndroidBridge && typeof window.AndroidBridge.setDarkTheme === 'function') {
-        try { window.AndroidBridge.setDarkTheme(this.settings.theme === 'dark'); } catch (_) {}
+        try { window.AndroidBridge.setDarkTheme(!!meta.dark); } catch (_) {}
       }
-      this.el.btnTheme.innerHTML = this.settings.theme === 'dark'
-        ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
-        : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    }
+
+    applyFXSettings() {
+      document.body.classList.toggle('fx-ambient', !!this.settings.ambient);
     }
 
     updateSettingPills() {
@@ -5848,16 +6573,19 @@ html, body {
       });
       this.el.btnNewline.addEventListener('click', (e) => {
         this.spawnRipple(e.currentTarget, e);
+        this.setJustCalculated(false);
         this.editor.insertNewline();
         this.onFormulaChanged();
       });
       this.el.btnLeft.addEventListener('click', (e) => {
         this.spawnRipple(e.currentTarget, e);
+        this.setJustCalculated(false);
         this.editor.moveLeft();
         this.renderFormula();
       });
       this.el.btnRight.addEventListener('click', (e) => {
         this.spawnRipple(e.currentTarget, e);
+        this.setJustCalculated(false);
         this.editor.moveRight();
         this.renderFormula();
       });
@@ -5866,8 +6594,9 @@ html, body {
         this.evaluateNow();
       });
 
-      // Click anywhere in formula box to place caret
+      // Click anywhere in formula box to place caret (exits Smart AC -> restores ⌫)
       this.el.formulaBox.addEventListener('click', (e) => {
+        this.setJustCalculated(false);
         const target = e.target.closest('[data-slot]');
         if (!target) {
           const lastLine = this.editor.lines[this.editor.lines.length - 1];
@@ -5890,9 +6619,8 @@ html, body {
 
       // Header & Pill actions
       this.el.btnTheme.addEventListener('click', () => {
-        this.settings.theme = this.settings.theme === 'dark' ? 'light' : 'dark';
-        this.saveSettings();
-        this.applyTheme();
+        this.haptic(0);
+        this.openThemeStudioSheet();
       });
 
       this.el.btnAngle.addEventListener('click', () => {
@@ -5920,9 +6648,7 @@ html, body {
       this.el.btnExamples.addEventListener('click', () => this.openExamplesSheet());
       this.el.btnClearFormula.addEventListener('click', () => {
         this.haptic(1);
-        this.editor.clear();
-        this.el.resultArea.innerHTML = '';
-        this.onFormulaChanged();
+        this.clearAll();
       });
 
       // Edit banner actions
@@ -6041,6 +6767,7 @@ html, body {
       }
       if (e.key === 'Backspace') {
         e.preventDefault();
+        this.setJustCalculated(false);
         this.editor.backspace();
         this.onFormulaChanged();
         return;
@@ -6048,18 +6775,19 @@ html, body {
       if (e.key === 'Escape') {
         e.preventDefault();
         if (this.editMode) this.toggleEditMode();
-        else { this.editor.clear(); this.el.resultArea.innerHTML = ''; this.onFormulaChanged(); }
+        else this.clearAll();
         return;
       }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); this.editor.moveLeft(); this.renderFormula(); return; }
-      if (e.key === 'ArrowRight') { e.preventDefault(); this.editor.moveRight(); this.renderFormula(); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); this.setJustCalculated(false); this.editor.moveLeft(); this.renderFormula(); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.setJustCalculated(false); this.editor.moveRight(); this.renderFormula(); return; }
 
-      if (e.key === '^') { e.preventDefault(); this.editor.insertTemplate('powN'); this.onFormulaChanged(); return; }
-      if (e.key === '/') { e.preventDefault(); this.editor.insertChar('÷'); this.onFormulaChanged(); return; }
-      if (e.key === '*') { e.preventDefault(); this.editor.insertChar('×'); this.onFormulaChanged(); return; }
+      if (e.key === '^') { e.preventDefault(); this.setJustCalculated(false); this.editor.insertTemplate('powN'); this.onFormulaChanged(); return; }
+      if (e.key === '/') { e.preventDefault(); this.setJustCalculated(false); this.editor.insertChar('÷'); this.onFormulaChanged(); return; }
+      if (e.key === '*') { e.preventDefault(); this.setJustCalculated(false); this.editor.insertChar('×'); this.onFormulaChanged(); return; }
 
       if (/^[0-9a-zA-Z.+\-=()\[\]{}<>,!%|]$/.test(e.key)) {
         e.preventDefault();
+        this.setJustCalculated(false);
         this.editor.insertChar(e.key);
         this.onFormulaChanged();
       }
@@ -6129,6 +6857,126 @@ html, body {
       }, 90);
     }
 
+    _finishClearImmediately(withPlaceholderReveal = false) {
+      if (this.clearAnimTimer) {
+        clearTimeout(this.clearAnimTimer);
+        this.clearAnimTimer = null;
+      }
+      this.el.formulaContent.classList.remove('ac-blocks-active');
+
+      this.justCalculated = false;
+      this.lastResultObj = null;
+      this.sciMode = false;
+      this.editor.clear();
+      this.el.resultArea.innerHTML = '';
+      this.syncSmartAC(true);
+      this.onFormulaChanged();
+
+      if (withPlaceholderReveal) {
+        this.el.formulaPlaceholder.classList.remove('placeholder-reveal');
+        void this.el.formulaPlaceholder.offsetWidth;
+        this.el.formulaPlaceholder.classList.add('placeholder-reveal');
+      }
+    }
+
+    clearAll(animated = true) {
+      const enabled = this.settings.acBlocks !== false;
+      const hasContent = !this.editor.isEmpty() || this.el.resultArea.children.length > 0;
+      if (!animated || !enabled || !hasContent) {
+        this._finishClearImmediately(false);
+        return;
+      }
+      if (this.clearAnimTimer) {
+        this._finishClearImmediately(false);
+        return;
+      }
+
+      // Immediately flip AC back to ⌫ with spring 3D animation
+      this.justCalculated = false;
+      this.syncSmartAC(true);
+
+      const fEl = this.el.formulaContent;
+      fEl.classList.add('ac-blocks-active');
+
+      // Collect EVERY atomic symbol inside fractions, radicals, powers, abs, logs, systems!
+      const atoms = Array.from(fEl.querySelectorAll(
+        '.fe-char, .fe-rad-sign, .fe-bar, .fe-fn, .fe-paren, .fe-placeholder, .fe-brace'
+      ));
+
+      // Sort atoms left-to-right by actual visual screen X position (so numerator & denominator cascade smoothly together!)
+      const measured = atoms.map((node) => ({
+        node,
+        x: node.getBoundingClientRect().left
+      })).sort((a, b) => a.x - b.x);
+
+      let maxDelay = 0;
+      const count = measured.length;
+      const step = count > 1 ? Math.min(28, 300 / count) : 0;
+
+      measured.forEach(({ node }, idx) => {
+        const delay = Math.round(idx * step);
+        maxDelay = Math.max(maxDelay, delay);
+        const driftX = ((idx % 3) - 1) * 5;
+        const driftY = -36 - (idx % 4) * 7;
+        node.style.setProperty('--blk-delay', delay + 'ms');
+        node.style.setProperty('--blk-dx', driftX + 'px');
+        node.style.setProperty('--blk-dy', driftY + 'px');
+        node.classList.add('ac-block-chip');
+      });
+
+      // Stagger-dissolve result card inner blocks smoothly too
+      const resCard = this.el.resultArea.querySelector('.result-card');
+      if (resCard) {
+        resCard.classList.add('ac-card-dissolving');
+        const rows = resCard.querySelectorAll('.res-header, .res-exact, .res-decimal, .res-steps');
+        rows.forEach((row, i) => {
+          const d = 55 + i * 75;
+          maxDelay = Math.max(maxDelay, d);
+          row.style.setProperty('--blk-delay', d + 'ms');
+          row.classList.add('ac-res-block');
+        });
+      }
+
+      // Smooth, unhurried duration (~720-840ms total, instantly interruptible if user starts typing!)
+      const totalDuration = Math.min(860, maxDelay + 560);
+      this.clearAnimTimer = setTimeout(() => {
+        this._finishClearImmediately(true);
+      }, totalDuration);
+    }
+
+    setJustCalculated(flag) {
+      if (this.clearAnimTimer) {
+        // User started typing mid-clear animation -> finalize clear instantly so zero keystrokes are lost!
+        this._finishClearImmediately(false);
+      }
+      if (this.justCalculated === flag) return;
+      this.justCalculated = flag;
+      this.syncSmartAC(true);
+    }
+
+    syncSmartAC(animateRestore = false) {
+      const bsMod = this.store.getModule('backspace');
+      const btns = this.el.keypadGrid.querySelectorAll('.key-btn[data-mod-id="backspace"]');
+      btns.forEach(btn => {
+        const wasSmartAC = btn.classList.contains('is-smart-ac');
+        if (this.justCalculated && !this.editMode) {
+          btn.classList.remove('ac-restore-anim');
+          btn.classList.add('is-smart-ac');
+          btn.title = '一键全部清空 AC（点击公式栏可切回退格 ⌫）';
+          btn.innerHTML = 'AC<span class="key-edit-dot"></span>';
+        } else {
+          btn.classList.remove('is-smart-ac');
+          btn.title = this.editMode ? `${bsMod.name}（点击替换 / 拖拽换位）` : bsMod.name;
+          btn.innerHTML = (bsMod.html || '') + '<span class="key-edit-dot"></span>';
+          if (animateRestore && wasSmartAC && this.settings.acBlocks !== false) {
+            btn.classList.remove('ac-restore-anim');
+            void btn.offsetWidth;
+            btn.classList.add('ac-restore-anim');
+          }
+        }
+      });
+    }
+
     evaluateNow(recordHistory = true) {
       const expr = this.editor.toExprString();
       if (!expr.trim()) {
@@ -6145,28 +6993,59 @@ html, body {
           displayDigits: this.settings.displayDigits,
           angleMode: this.settings.angleMode
         });
+        this.lastResultObj = res;
+        this.sciMode = false;
         this.renderResultCard(res);
+        this.setJustCalculated(true);
+        this.el.btnClearFormula.classList.add('visible');
         this.lastAnswer = res.decimalText && !res.decimalText.includes('\n') && !res.decimalText.includes('：')
           ? res.decimalText
           : res.exactText;
         this.el.livePreview.textContent = '';
 
         if (recordHistory) {
-          this.history.unshift({
+          const entry = {
             id: Date.now(),
-            display: this.editor.toDisplayString(),
-            expr,
+            display: this.editor.toDisplayString().slice(0, 200),
+            expr: expr.slice(0, 400),
             state: this.editor.exportState(),
-            exactText: res.exactText,
-            decimalText: res.decimalText,
+            exactText: String(res.exactText || '').slice(0, 240),
+            decimalText: String(res.decimalText || '').slice(0, 240),
             kind: res.kind,
             time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-          });
+          };
+          // Deduplicate consecutive identical formula, keep strictly <= MAX_HISTORY (30)
+          if (this.history.length > 0 && this.history[0].expr === entry.expr) {
+            this.history[0] = entry;
+          } else {
+            this.history.unshift(entry);
+            if (this.history.length > MAX_HISTORY) {
+              this.history.length = MAX_HISTORY;
+            }
+          }
           this.saveHistory();
         }
       } catch (err) {
         this.renderErrorCard(err.message || '公式解析或计算出错');
       }
+    }
+
+    _formatSciHtml(str) {
+      return this.esc(str)
+        .replace(/-/g, '−')
+        .replace(/× 10\^(-?\d+)/g, '× 10<sup class="m-sup">$1</sup>');
+    }
+
+    _convertLineNumsToSci(text) {
+      const digits = this.settings.displayDigits;
+      return String(text).replace(/-?\d+(?:\.\d+)?(?: × 10\^-?\d+)?/g, (token) => {
+        try {
+          const clean = token.replace(/\s*×\s*10\^/, 'e');
+          return window.BigDec.from(clean).formatScientific(digits);
+        } catch (_) {
+          return token;
+        }
+      });
     }
 
     renderResultCard(res) {
@@ -6181,7 +7060,33 @@ html, body {
         multi: '多行计算结果'
       };
       const badge = kindLabels[res.kind] || '计算结果';
-      const showDec = res.decimalText && res.decimalText !== res.exactText;
+
+      // Determine if scientific notation toggle applies
+      const canSci = !!(res.value || (res.decimalText && /\d/.test(res.decimalText) && !['symbolic', 'derivative', 'inequality'].includes(res.kind)));
+
+      let displayExactText = res.exactText;
+      let displayExactHtml = res.exactHtml || this.esc(res.exactText);
+      let displayDecText = res.decimalText;
+      let displayDecHtml = null;
+
+      if (this.sciMode && canSci) {
+        if (res.value) {
+          const sciStr = res.value.formatScientific(this.settings.displayDigits);
+          if (res.decimalText === res.exactText) {
+            displayExactText = sciStr;
+            displayExactHtml = this._formatSciHtml(sciStr);
+            displayDecText = sciStr;
+          } else {
+            displayDecText = sciStr;
+            displayDecHtml = this._formatSciHtml(sciStr);
+          }
+        } else if (res.decimalText) {
+          displayDecText = this._convertLineNumsToSci(res.decimalText);
+          displayDecHtml = this._formatSciHtml(displayDecText);
+        }
+      }
+
+      const showDec = displayDecText && displayDecText !== displayExactText;
       const stepsHtml = (res.steps && res.steps.length > 0)
         ? `<div class="res-steps">${res.steps.map(s => `<div class="res-step-item"><span class="res-step-dot">·</span><span>${this.esc(s)}</span></div>`).join('')}</div>`
         : '';
@@ -6191,28 +7096,39 @@ html, body {
           <div class="res-header">
             <span class="res-badge">${badge}</span>
             <div class="res-actions">
+              ${canSci ? `<button class="res-mini-btn ${this.sciMode ? 'active' : ''}" id="btnSciToggle" title="切换常规显示 / 科学计数法">科学计数</button>` : ''}
               <button class="res-mini-btn" id="btnCopyRes">复制结果</button>
               <button class="res-mini-btn" id="btnUseAns">代入继续算</button>
             </div>
           </div>
-          <div class="res-exact">${res.exactHtml || this.esc(res.exactText)}</div>
-          ${showDec ? `<div class="res-decimal">${this.esc(res.decimalText)}</div>` : ''}
+          <div class="res-exact">${displayExactHtml}</div>
+          ${showDec ? `<div class="res-decimal">${displayDecHtml || this.esc(displayDecText)}</div>` : ''}
           ${stepsHtml}
         </div>
       `;
 
+      const sciBtn = document.getElementById('btnSciToggle');
+      if (sciBtn) {
+        sciBtn.addEventListener('click', () => {
+          this.haptic(0);
+          this.sciMode = !this.sciMode;
+          this.renderResultCard(res);
+        });
+      }
+
       const copyBtn = document.getElementById('btnCopyRes');
       if (copyBtn) {
         copyBtn.addEventListener('click', () => {
-          const text = showDec ? `${res.exactText}\n${res.decimalText}` : res.exactText;
+          const text = showDec ? `${displayExactText}\n${displayDecText}` : displayExactText;
           navigator.clipboard?.writeText(text).then(() => this.showToast('已复制到剪贴板')).catch(() => {
-            this.showToast('结果：' + res.exactText);
+            this.showToast('结果：' + displayExactText);
           });
         });
       }
       const useBtn = document.getElementById('btnUseAns');
       if (useBtn) {
         useBtn.addEventListener('click', () => {
+          this.setJustCalculated(false);
           this.editor.clear();
           this.editor.insertText(this.lastAnswer || res.exactText);
           this.onFormulaChanged();
@@ -6376,12 +7292,20 @@ html, body {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `key-btn style-${mod.style || 'white'}${locked ? ' is-locked' : ''}`;
+        if (slideDir) {
+          const col = slotIdx % 6;
+          const row = Math.floor(slotIdx / 6);
+          btn.style.animationDelay = ((col * 16) + (row * 14)) + 'ms';
+        }
         btn.dataset.slotIdx = slotIdx;
+        btn.dataset.modId = mod.id;
+        const isSmartAC = mod.id === 'backspace' && this.justCalculated && !this.editMode;
+        if (isSmartAC) btn.classList.add('is-smart-ac');
         btn.title = this.editMode
           ? (locked ? '数字核心键已锁定' : `${mod.name}（点击替换 / 拖拽换位）`)
-          : (mod.variants ? `${mod.name}（长按或右键展开更多）` : mod.name);
+          : (isSmartAC ? '一键全部清空 AC（点击公式栏可切回退格 ⌫）' : (mod.variants ? `${mod.name}（长按或右键展开更多）` : mod.name));
 
-        let inner = mod.html || '';
+        let inner = isSmartAC ? 'AC' : (mod.html || '');
         if (mod.variants && mod.variants.length > 1 && !this.editMode) {
           inner += '<span class="key-corner-tri"></span>';
         }
@@ -6417,8 +7341,8 @@ html, body {
             this.haptic(1);
             this.openVariantPopover(btn, mod.variants);
           }, 340);
-        } else if (mod.action && mod.action.type === 'backspace') {
-          // Hold backspace for smooth continuous delete
+        } else if (mod.action && mod.action.type === 'backspace' && !this.justCalculated) {
+          // Hold backspace for smooth continuous delete (when not in Smart AC mode)
           pressTimer = setTimeout(() => {
             longPressed = true;
             repeatInterval = setInterval(() => {
@@ -6454,16 +7378,24 @@ html, body {
 
     executeAction(action) {
       if (!action) return;
+      if (action.type === 'backspace' && this.justCalculated) {
+        this.haptic(1);
+        this.clearAll();
+        return;
+      }
+      if (action.type === 'clear') {
+        this.clearAll();
+        return;
+      }
+      if (action.type !== 'noop') {
+        this.setJustCalculated(false);
+      }
       switch (action.type) {
         case 'char': this.editor.insertChar(action.value); break;
         case 'text': this.editor.insertText(action.value); break;
         case 'fn': this.editor.insertFn(action.value); break;
         case 'template': this.editor.insertTemplate(action.value, action.preset || {}); break;
         case 'backspace': this.editor.backspace(); break;
-        case 'clear':
-          this.editor.clear();
-          this.el.resultArea.innerHTML = '';
-          break;
         case 'ans':
           if (this.lastAnswer) this.editor.insertText(this.lastAnswer);
           else this.showToast('尚无上一次计算结果');
@@ -6780,6 +7712,7 @@ html, body {
     // Modal Sheets: History, Examples, Help
     // =========================================================================
     openSheet(title, actionsHtml, renderFn) {
+      clearTimeout(this._sheetCleanupTimer);
       this.el.sheetTitle.textContent = title;
       this.el.sheetActions.innerHTML = actionsHtml || '';
       renderFn();
@@ -6788,13 +7721,19 @@ html, body {
 
     closeSheet() {
       this.el.modalBackdrop.classList.remove('open');
+      clearTimeout(this._sheetCleanupTimer);
+      this._sheetCleanupTimer = setTimeout(() => {
+        if (!this.el.modalBackdrop.classList.contains('open')) {
+          this.el.sheetBody.innerHTML = '';
+        }
+      }, 320);
     }
 
     openHistorySheet() {
       const clearBtnHtml = this.history.length > 0
         ? '<button class="res-mini-btn" id="btnClearHistory" style="color:var(--danger)">清空记录</button>'
         : '';
-      this.openSheet('历史记录', clearBtnHtml, () => {
+      this.openSheet(`历史记录 (${this.history.length}/${MAX_HISTORY})`, clearBtnHtml, () => {
         if (this.history.length === 0) {
           this.el.sheetBody.innerHTML = '<div class="empty-state">暂无计算历史记录</div>';
           return;
@@ -6861,6 +7800,88 @@ html, body {
       });
     }
 
+    openThemeStudioSheet() {
+      this.openSheet('🎨 皮肤与动效工坊（实验版）', '', () => this.renderThemeStudioBody());
+    }
+
+    renderThemeStudioBody() {
+      const themes = window.FX_THEMES || [];
+      const s = this.settings;
+
+      const themeCardsHtml = themes.map(t => `
+        <button type="button" class="theme-card ${s.theme === t.id ? 'active' : ''}" data-theme-id="${t.id}">
+          <div class="theme-preview" style="background:${t.previewBg}">
+            <div class="theme-preview-accent" style="background:${t.previewAccent}"></div>
+          </div>
+          <div>
+            <div class="theme-info-name">${this.esc(t.name)}</div>
+            <div class="theme-info-desc">${this.esc(t.desc)}</div>
+          </div>
+        </button>
+      `).join('');
+
+      this.el.sheetBody.innerHTML = `
+        <div class="studio-section-title">
+          <span>精选主题皮肤（共 ${themes.length} 套）</span>
+          <span style="font-weight:400;opacity:.75">即时生效</span>
+        </div>
+        <div class="theme-grid">${themeCardsHtml}</div>
+
+        <div class="studio-section-title"><span>氛围与清空动效</span></div>
+        <div class="fx-list">
+          <div class="fx-row">
+            <div>
+              <div class="fx-row-title">流体极光氛围光</div>
+              <div class="fx-row-sub">三层柔光极光随主题色系在背景中缓慢游弋流动</div>
+            </div>
+            <button type="button" class="fx-toggle ${s.ambient ? 'on' : ''}" id="toggleAmbient" aria-label="开关流体极光"></button>
+          </div>
+
+          <div class="fx-row">
+            <div>
+              <div class="fx-row-title">AC 代码块消散动画</div>
+              <div class="fx-row-sub">清空时每个数字与符号逐块化作微代码块上浮消散</div>
+            </div>
+            <button type="button" class="fx-toggle ${s.acBlocks !== false ? 'on' : ''}" id="toggleAcBlocks" aria-label="开关代码块消散动画"></button>
+          </div>
+        </div>
+      `;
+
+      this.el.sheetBody.querySelectorAll('.theme-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const id = card.dataset.themeId;
+          this.settings.theme = id;
+          this.saveSettings();
+          this.applyTheme();
+          this.haptic(1);
+          this.renderThemeStudioBody();
+          const meta = window.getThemeMeta(id);
+          this.showToast(`已切换皮肤「${meta.name}」`);
+        });
+      });
+
+      const blkToggle = document.getElementById('toggleAcBlocks');
+      if (blkToggle) {
+        blkToggle.addEventListener('click', () => {
+          this.settings.acBlocks = !(this.settings.acBlocks !== false);
+          this.saveSettings();
+          this.haptic(0);
+          this.renderThemeStudioBody();
+        });
+      }
+
+      const ambToggle = document.getElementById('toggleAmbient');
+      if (ambToggle) {
+        ambToggle.addEventListener('click', () => {
+          this.settings.ambient = !this.settings.ambient;
+          this.saveSettings();
+          this.applyFXSettings();
+          this.haptic(0);
+          this.renderThemeStudioBody();
+        });
+      }
+    }
+
     openHelpSheet() {
       this.openSheet('使用说明', '', () => {
         this.el.sheetBody.innerHTML = `
@@ -6873,8 +7894,8 @@ html, body {
             </ul>
           </div>
           <div class="help-section">
-            <h4>2. 快捷清空 & 右下角三角 ◢ 扩展键</h4>
-            <p>输入公式后，公式栏底部右侧会出现圆形 <b>×</b> 按钮，点击即可一键全部清空；长按 <b>⌫</b> 可连续退格。</p>
+            <h4>2. 智能 AC 清空 & 右下角三角 ◢ 扩展键</h4>
+            <p>算完结果后，键盘右上角 <b>⌫</b> 会自动变身为 <b>AC</b> 方便一键清空开始新题（点击公式栏或光标键立即切回退格）；编辑途中也可随时点击键盘上方右侧的 <b>AC</b> 胶囊一键清空，长按 <b>⌫</b> 支持连续退格。</p>
             <p>带右下角小三角的按键（如 <b>□²</b>、<b>√□</b>、<b>□/□</b>、<b>x°</b>），<b>长按</b>或<b>鼠标右键</b>可弹出扩展菜单（如立方、任意次幂、n次方根、带分数）。</p>
           </div>
           <div class="help-section">

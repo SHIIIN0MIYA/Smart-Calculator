@@ -9,13 +9,23 @@
   const DEFAULT_PREC = 76;
   const POW10_CACHE = new Map();
   const CONST_CACHE = { pi: new Map(), e: new Map(), ln2: new Map(), ln10: new Map() };
+  const MAX_CONST_CACHE_ENTRIES = 8;
+
+  function cacheConst(map, key, val) {
+    if (map.size >= MAX_CONST_CACHE_ENTRIES) {
+      const oldest = map.keys().next().value;
+      map.delete(oldest);
+    }
+    map.set(key, val);
+    return val;
+  }
 
   function pow10(n) {
     if (n <= 0) return 1n;
     let cached = POW10_CACHE.get(n);
     if (cached !== undefined) return cached;
     cached = 10n ** BigInt(n);
-    if (n <= 400) POW10_CACHE.set(n, cached);
+    if (n <= 240 && POW10_CACHE.size < 180) POW10_CACHE.set(n, cached);
     return cached;
   }
 
@@ -383,8 +393,7 @@
 
       const piInt = 4n * (4n * atanInv(5n) - atanInv(239n));
       const res = new BigDec(piInt, -(prec + extra)).roundPrec(prec);
-      CONST_CACHE.pi.set(prec, res);
-      return res;
+      return cacheConst(CONST_CACHE.pi, prec, res);
     }
 
     static E(prec = DEFAULT_PREC) {
@@ -401,8 +410,7 @@
         i += 1n;
       }
       const res = new BigDec(sum, -(prec + extra)).roundPrec(prec);
-      CONST_CACHE.e.set(prec, res);
-      return res;
+      return cacheConst(CONST_CACHE.e, prec, res);
     }
 
     // Fast ln(small integer) using atanh series
@@ -446,16 +454,14 @@
       const cached = CONST_CACHE.ln2.get(prec);
       if (cached) return cached;
       const res = BigDec._lnInt(2, prec);
-      CONST_CACHE.ln2.set(prec, res);
-      return res;
+      return cacheConst(CONST_CACHE.ln2, prec, res);
     }
 
     static LN10(prec = DEFAULT_PREC) {
       const cached = CONST_CACHE.ln10.get(prec);
       if (cached) return cached;
       const res = BigDec._lnInt(10, prec);
-      CONST_CACHE.ln10.set(prec, res);
-      return res;
+      return cacheConst(CONST_CACHE.ln10, prec, res);
     }
 
     static exp(xVal, prec = DEFAULT_PREC) {
@@ -886,6 +892,19 @@
       }
 
       // Scientific notation
+      let mantissa = digits[0] + (len > 1 ? '.' + digits.slice(1) : '');
+      mantissa = mantissa.replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '');
+      return (neg ? '-' : '') + mantissa + ' × 10^' + mag;
+    }
+
+    formatScientific(displayDigits = 50) {
+      if (this.m === 0n) return '0 × 10^0';
+      const r = this.roundPrec(displayDigits);
+      if (r.m === 0n) return '0 × 10^0';
+      const neg = r.m < 0n;
+      const digits = bigAbs(r.m).toString();
+      const len = digits.length;
+      const mag = len + r.e - 1;
       let mantissa = digits[0] + (len > 1 ? '.' + digits.slice(1) : '');
       mantissa = mantissa.replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '');
       return (neg ? '-' : '') + mantissa + ' × 10^' + mag;

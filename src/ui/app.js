@@ -6,6 +6,7 @@
 
   const HISTORY_KEY = 'adv_calc_history_v1';
   const SETTINGS_KEY = 'adv_calc_settings_v1';
+  const MAX_HISTORY = 30;
 
   const EXAMPLES = [
     {
@@ -78,6 +79,10 @@
       this.store = new window.ModuleRegistry.ModuleStore();
       this.currentPage = 0;
       this.editMode = false;
+      this.justCalculated = false;
+      this.clearAnimTimer = null;
+      this.lastResultObj = null;
+      this.sciMode = false;
       this.lastAnswer = '';
       this.settings = this.loadSettings();
       this.history = this.loadHistory();
@@ -89,6 +94,7 @@
 
       this.cacheDOM();
       this.applyTheme();
+      this.applyFXSettings();
       this.updateSettingPills();
       this.bindEvents();
       this.renderFormula();
@@ -139,11 +145,18 @@
     }
 
     loadSettings() {
+      const defaults = {
+        angleMode: 'DEG',
+        displayDigits: 50,
+        theme: 'light',
+        ambient: true,
+        acBlocks: true
+      };
       try {
         const raw = localStorage.getItem(SETTINGS_KEY);
-        if (raw) return { angleMode: 'DEG', displayDigits: 50, theme: 'light', ...JSON.parse(raw) };
+        if (raw) return { ...defaults, ...JSON.parse(raw) };
       } catch (_) {}
-      return { angleMode: 'DEG', displayDigits: 50, theme: 'light' };
+      return defaults;
     }
 
     saveSettings() {
@@ -153,13 +166,32 @@
     loadHistory() {
       try {
         const raw = localStorage.getItem(HISTORY_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) {
+            if (arr.length > MAX_HISTORY) {
+              const trimmed = arr.slice(0, MAX_HISTORY);
+              try { localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed)); } catch (_) {}
+              return trimmed;
+            }
+            return arr;
+          }
+        }
       } catch (_) {}
       return [];
     }
 
     saveHistory() {
-      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(this.history.slice(0, 60))); } catch (_) {}
+      if (this.history.length > MAX_HISTORY) {
+        this.history.length = MAX_HISTORY;
+      }
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(this.history));
+      } catch (_) {
+        // Storage quota safeguard: trim oldest half and retry once
+        this.history.length = Math.min(this.history.length, Math.floor(MAX_HISTORY / 2));
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(this.history)); } catch (__) {}
+      }
     }
 
     showToast(msg) {
@@ -181,13 +213,15 @@
     }
 
     applyTheme() {
-      document.documentElement.setAttribute('data-theme', this.settings.theme);
+      const meta = window.getThemeMeta ? window.getThemeMeta(this.settings.theme) : { id: this.settings.theme, dark: this.settings.theme === 'dark' };
+      document.documentElement.setAttribute('data-theme', meta.id);
       if (window.AndroidBridge && typeof window.AndroidBridge.setDarkTheme === 'function') {
-        try { window.AndroidBridge.setDarkTheme(this.settings.theme === 'dark'); } catch (_) {}
+        try { window.AndroidBridge.setDarkTheme(!!meta.dark); } catch (_) {}
       }
-      this.el.btnTheme.innerHTML = this.settings.theme === 'dark'
-        ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
-        : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    }
+
+    applyFXSettings() {
+      document.body.classList.toggle('fx-ambient', !!this.settings.ambient);
     }
 
     updateSettingPills() {
@@ -212,16 +246,19 @@
       });
       this.el.btnNewline.addEventListener('click', (e) => {
         this.spawnRipple(e.currentTarget, e);
+        this.setJustCalculated(false);
         this.editor.insertNewline();
         this.onFormulaChanged();
       });
       this.el.btnLeft.addEventListener('click', (e) => {
         this.spawnRipple(e.currentTarget, e);
+        this.setJustCalculated(false);
         this.editor.moveLeft();
         this.renderFormula();
       });
       this.el.btnRight.addEventListener('click', (e) => {
         this.spawnRipple(e.currentTarget, e);
+        this.setJustCalculated(false);
         this.editor.moveRight();
         this.renderFormula();
       });
@@ -230,8 +267,9 @@
         this.evaluateNow();
       });
 
-      // Click anywhere in formula box to place caret
+      // Click anywhere in formula box to place caret (exits Smart AC -> restores ⌫)
       this.el.formulaBox.addEventListener('click', (e) => {
+        this.setJustCalculated(false);
         const target = e.target.closest('[data-slot]');
         if (!target) {
           const lastLine = this.editor.lines[this.editor.lines.length - 1];
@@ -254,9 +292,8 @@
 
       // Header & Pill actions
       this.el.btnTheme.addEventListener('click', () => {
-        this.settings.theme = this.settings.theme === 'dark' ? 'light' : 'dark';
-        this.saveSettings();
-        this.applyTheme();
+        this.haptic(0);
+        this.openThemeStudioSheet();
       });
 
       this.el.btnAngle.addEventListener('click', () => {
@@ -284,9 +321,7 @@
       this.el.btnExamples.addEventListener('click', () => this.openExamplesSheet());
       this.el.btnClearFormula.addEventListener('click', () => {
         this.haptic(1);
-        this.editor.clear();
-        this.el.resultArea.innerHTML = '';
-        this.onFormulaChanged();
+        this.clearAll();
       });
 
       // Edit banner actions
@@ -405,6 +440,7 @@
       }
       if (e.key === 'Backspace') {
         e.preventDefault();
+        this.setJustCalculated(false);
         this.editor.backspace();
         this.onFormulaChanged();
         return;
@@ -412,18 +448,19 @@
       if (e.key === 'Escape') {
         e.preventDefault();
         if (this.editMode) this.toggleEditMode();
-        else { this.editor.clear(); this.el.resultArea.innerHTML = ''; this.onFormulaChanged(); }
+        else this.clearAll();
         return;
       }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); this.editor.moveLeft(); this.renderFormula(); return; }
-      if (e.key === 'ArrowRight') { e.preventDefault(); this.editor.moveRight(); this.renderFormula(); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); this.setJustCalculated(false); this.editor.moveLeft(); this.renderFormula(); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); this.setJustCalculated(false); this.editor.moveRight(); this.renderFormula(); return; }
 
-      if (e.key === '^') { e.preventDefault(); this.editor.insertTemplate('powN'); this.onFormulaChanged(); return; }
-      if (e.key === '/') { e.preventDefault(); this.editor.insertChar('÷'); this.onFormulaChanged(); return; }
-      if (e.key === '*') { e.preventDefault(); this.editor.insertChar('×'); this.onFormulaChanged(); return; }
+      if (e.key === '^') { e.preventDefault(); this.setJustCalculated(false); this.editor.insertTemplate('powN'); this.onFormulaChanged(); return; }
+      if (e.key === '/') { e.preventDefault(); this.setJustCalculated(false); this.editor.insertChar('÷'); this.onFormulaChanged(); return; }
+      if (e.key === '*') { e.preventDefault(); this.setJustCalculated(false); this.editor.insertChar('×'); this.onFormulaChanged(); return; }
 
       if (/^[0-9a-zA-Z.+\-=()\[\]{}<>,!%|]$/.test(e.key)) {
         e.preventDefault();
+        this.setJustCalculated(false);
         this.editor.insertChar(e.key);
         this.onFormulaChanged();
       }
@@ -493,6 +530,126 @@
       }, 90);
     }
 
+    _finishClearImmediately(withPlaceholderReveal = false) {
+      if (this.clearAnimTimer) {
+        clearTimeout(this.clearAnimTimer);
+        this.clearAnimTimer = null;
+      }
+      this.el.formulaContent.classList.remove('ac-blocks-active');
+
+      this.justCalculated = false;
+      this.lastResultObj = null;
+      this.sciMode = false;
+      this.editor.clear();
+      this.el.resultArea.innerHTML = '';
+      this.syncSmartAC(true);
+      this.onFormulaChanged();
+
+      if (withPlaceholderReveal) {
+        this.el.formulaPlaceholder.classList.remove('placeholder-reveal');
+        void this.el.formulaPlaceholder.offsetWidth;
+        this.el.formulaPlaceholder.classList.add('placeholder-reveal');
+      }
+    }
+
+    clearAll(animated = true) {
+      const enabled = this.settings.acBlocks !== false;
+      const hasContent = !this.editor.isEmpty() || this.el.resultArea.children.length > 0;
+      if (!animated || !enabled || !hasContent) {
+        this._finishClearImmediately(false);
+        return;
+      }
+      if (this.clearAnimTimer) {
+        this._finishClearImmediately(false);
+        return;
+      }
+
+      // Immediately flip AC back to ⌫ with spring 3D animation
+      this.justCalculated = false;
+      this.syncSmartAC(true);
+
+      const fEl = this.el.formulaContent;
+      fEl.classList.add('ac-blocks-active');
+
+      // Collect EVERY atomic symbol inside fractions, radicals, powers, abs, logs, systems!
+      const atoms = Array.from(fEl.querySelectorAll(
+        '.fe-char, .fe-rad-sign, .fe-bar, .fe-fn, .fe-paren, .fe-placeholder, .fe-brace'
+      ));
+
+      // Sort atoms left-to-right by actual visual screen X position (so numerator & denominator cascade smoothly together!)
+      const measured = atoms.map((node) => ({
+        node,
+        x: node.getBoundingClientRect().left
+      })).sort((a, b) => a.x - b.x);
+
+      let maxDelay = 0;
+      const count = measured.length;
+      const step = count > 1 ? Math.min(28, 300 / count) : 0;
+
+      measured.forEach(({ node }, idx) => {
+        const delay = Math.round(idx * step);
+        maxDelay = Math.max(maxDelay, delay);
+        const driftX = ((idx % 3) - 1) * 5;
+        const driftY = -36 - (idx % 4) * 7;
+        node.style.setProperty('--blk-delay', delay + 'ms');
+        node.style.setProperty('--blk-dx', driftX + 'px');
+        node.style.setProperty('--blk-dy', driftY + 'px');
+        node.classList.add('ac-block-chip');
+      });
+
+      // Stagger-dissolve result card inner blocks smoothly too
+      const resCard = this.el.resultArea.querySelector('.result-card');
+      if (resCard) {
+        resCard.classList.add('ac-card-dissolving');
+        const rows = resCard.querySelectorAll('.res-header, .res-exact, .res-decimal, .res-steps');
+        rows.forEach((row, i) => {
+          const d = 55 + i * 75;
+          maxDelay = Math.max(maxDelay, d);
+          row.style.setProperty('--blk-delay', d + 'ms');
+          row.classList.add('ac-res-block');
+        });
+      }
+
+      // Smooth, unhurried duration (~720-840ms total, instantly interruptible if user starts typing!)
+      const totalDuration = Math.min(860, maxDelay + 560);
+      this.clearAnimTimer = setTimeout(() => {
+        this._finishClearImmediately(true);
+      }, totalDuration);
+    }
+
+    setJustCalculated(flag) {
+      if (this.clearAnimTimer) {
+        // User started typing mid-clear animation -> finalize clear instantly so zero keystrokes are lost!
+        this._finishClearImmediately(false);
+      }
+      if (this.justCalculated === flag) return;
+      this.justCalculated = flag;
+      this.syncSmartAC(true);
+    }
+
+    syncSmartAC(animateRestore = false) {
+      const bsMod = this.store.getModule('backspace');
+      const btns = this.el.keypadGrid.querySelectorAll('.key-btn[data-mod-id="backspace"]');
+      btns.forEach(btn => {
+        const wasSmartAC = btn.classList.contains('is-smart-ac');
+        if (this.justCalculated && !this.editMode) {
+          btn.classList.remove('ac-restore-anim');
+          btn.classList.add('is-smart-ac');
+          btn.title = '一键全部清空 AC（点击公式栏可切回退格 ⌫）';
+          btn.innerHTML = 'AC<span class="key-edit-dot"></span>';
+        } else {
+          btn.classList.remove('is-smart-ac');
+          btn.title = this.editMode ? `${bsMod.name}（点击替换 / 拖拽换位）` : bsMod.name;
+          btn.innerHTML = (bsMod.html || '') + '<span class="key-edit-dot"></span>';
+          if (animateRestore && wasSmartAC && this.settings.acBlocks !== false) {
+            btn.classList.remove('ac-restore-anim');
+            void btn.offsetWidth;
+            btn.classList.add('ac-restore-anim');
+          }
+        }
+      });
+    }
+
     evaluateNow(recordHistory = true) {
       const expr = this.editor.toExprString();
       if (!expr.trim()) {
@@ -509,28 +666,59 @@
           displayDigits: this.settings.displayDigits,
           angleMode: this.settings.angleMode
         });
+        this.lastResultObj = res;
+        this.sciMode = false;
         this.renderResultCard(res);
+        this.setJustCalculated(true);
+        this.el.btnClearFormula.classList.add('visible');
         this.lastAnswer = res.decimalText && !res.decimalText.includes('\n') && !res.decimalText.includes('：')
           ? res.decimalText
           : res.exactText;
         this.el.livePreview.textContent = '';
 
         if (recordHistory) {
-          this.history.unshift({
+          const entry = {
             id: Date.now(),
-            display: this.editor.toDisplayString(),
-            expr,
+            display: this.editor.toDisplayString().slice(0, 200),
+            expr: expr.slice(0, 400),
             state: this.editor.exportState(),
-            exactText: res.exactText,
-            decimalText: res.decimalText,
+            exactText: String(res.exactText || '').slice(0, 240),
+            decimalText: String(res.decimalText || '').slice(0, 240),
             kind: res.kind,
             time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
-          });
+          };
+          // Deduplicate consecutive identical formula, keep strictly <= MAX_HISTORY (30)
+          if (this.history.length > 0 && this.history[0].expr === entry.expr) {
+            this.history[0] = entry;
+          } else {
+            this.history.unshift(entry);
+            if (this.history.length > MAX_HISTORY) {
+              this.history.length = MAX_HISTORY;
+            }
+          }
           this.saveHistory();
         }
       } catch (err) {
         this.renderErrorCard(err.message || '公式解析或计算出错');
       }
+    }
+
+    _formatSciHtml(str) {
+      return this.esc(str)
+        .replace(/-/g, '−')
+        .replace(/× 10\^(-?\d+)/g, '× 10<sup class="m-sup">$1</sup>');
+    }
+
+    _convertLineNumsToSci(text) {
+      const digits = this.settings.displayDigits;
+      return String(text).replace(/-?\d+(?:\.\d+)?(?: × 10\^-?\d+)?/g, (token) => {
+        try {
+          const clean = token.replace(/\s*×\s*10\^/, 'e');
+          return window.BigDec.from(clean).formatScientific(digits);
+        } catch (_) {
+          return token;
+        }
+      });
     }
 
     renderResultCard(res) {
@@ -545,7 +733,33 @@
         multi: '多行计算结果'
       };
       const badge = kindLabels[res.kind] || '计算结果';
-      const showDec = res.decimalText && res.decimalText !== res.exactText;
+
+      // Determine if scientific notation toggle applies
+      const canSci = !!(res.value || (res.decimalText && /\d/.test(res.decimalText) && !['symbolic', 'derivative', 'inequality'].includes(res.kind)));
+
+      let displayExactText = res.exactText;
+      let displayExactHtml = res.exactHtml || this.esc(res.exactText);
+      let displayDecText = res.decimalText;
+      let displayDecHtml = null;
+
+      if (this.sciMode && canSci) {
+        if (res.value) {
+          const sciStr = res.value.formatScientific(this.settings.displayDigits);
+          if (res.decimalText === res.exactText) {
+            displayExactText = sciStr;
+            displayExactHtml = this._formatSciHtml(sciStr);
+            displayDecText = sciStr;
+          } else {
+            displayDecText = sciStr;
+            displayDecHtml = this._formatSciHtml(sciStr);
+          }
+        } else if (res.decimalText) {
+          displayDecText = this._convertLineNumsToSci(res.decimalText);
+          displayDecHtml = this._formatSciHtml(displayDecText);
+        }
+      }
+
+      const showDec = displayDecText && displayDecText !== displayExactText;
       const stepsHtml = (res.steps && res.steps.length > 0)
         ? `<div class="res-steps">${res.steps.map(s => `<div class="res-step-item"><span class="res-step-dot">·</span><span>${this.esc(s)}</span></div>`).join('')}</div>`
         : '';
@@ -555,28 +769,39 @@
           <div class="res-header">
             <span class="res-badge">${badge}</span>
             <div class="res-actions">
+              ${canSci ? `<button class="res-mini-btn ${this.sciMode ? 'active' : ''}" id="btnSciToggle" title="切换常规显示 / 科学计数法">科学计数</button>` : ''}
               <button class="res-mini-btn" id="btnCopyRes">复制结果</button>
               <button class="res-mini-btn" id="btnUseAns">代入继续算</button>
             </div>
           </div>
-          <div class="res-exact">${res.exactHtml || this.esc(res.exactText)}</div>
-          ${showDec ? `<div class="res-decimal">${this.esc(res.decimalText)}</div>` : ''}
+          <div class="res-exact">${displayExactHtml}</div>
+          ${showDec ? `<div class="res-decimal">${displayDecHtml || this.esc(displayDecText)}</div>` : ''}
           ${stepsHtml}
         </div>
       `;
 
+      const sciBtn = document.getElementById('btnSciToggle');
+      if (sciBtn) {
+        sciBtn.addEventListener('click', () => {
+          this.haptic(0);
+          this.sciMode = !this.sciMode;
+          this.renderResultCard(res);
+        });
+      }
+
       const copyBtn = document.getElementById('btnCopyRes');
       if (copyBtn) {
         copyBtn.addEventListener('click', () => {
-          const text = showDec ? `${res.exactText}\n${res.decimalText}` : res.exactText;
+          const text = showDec ? `${displayExactText}\n${displayDecText}` : displayExactText;
           navigator.clipboard?.writeText(text).then(() => this.showToast('已复制到剪贴板')).catch(() => {
-            this.showToast('结果：' + res.exactText);
+            this.showToast('结果：' + displayExactText);
           });
         });
       }
       const useBtn = document.getElementById('btnUseAns');
       if (useBtn) {
         useBtn.addEventListener('click', () => {
+          this.setJustCalculated(false);
           this.editor.clear();
           this.editor.insertText(this.lastAnswer || res.exactText);
           this.onFormulaChanged();
@@ -740,12 +965,20 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `key-btn style-${mod.style || 'white'}${locked ? ' is-locked' : ''}`;
+        if (slideDir) {
+          const col = slotIdx % 6;
+          const row = Math.floor(slotIdx / 6);
+          btn.style.animationDelay = ((col * 16) + (row * 14)) + 'ms';
+        }
         btn.dataset.slotIdx = slotIdx;
+        btn.dataset.modId = mod.id;
+        const isSmartAC = mod.id === 'backspace' && this.justCalculated && !this.editMode;
+        if (isSmartAC) btn.classList.add('is-smart-ac');
         btn.title = this.editMode
           ? (locked ? '数字核心键已锁定' : `${mod.name}（点击替换 / 拖拽换位）`)
-          : (mod.variants ? `${mod.name}（长按或右键展开更多）` : mod.name);
+          : (isSmartAC ? '一键全部清空 AC（点击公式栏可切回退格 ⌫）' : (mod.variants ? `${mod.name}（长按或右键展开更多）` : mod.name));
 
-        let inner = mod.html || '';
+        let inner = isSmartAC ? 'AC' : (mod.html || '');
         if (mod.variants && mod.variants.length > 1 && !this.editMode) {
           inner += '<span class="key-corner-tri"></span>';
         }
@@ -781,8 +1014,8 @@
             this.haptic(1);
             this.openVariantPopover(btn, mod.variants);
           }, 340);
-        } else if (mod.action && mod.action.type === 'backspace') {
-          // Hold backspace for smooth continuous delete
+        } else if (mod.action && mod.action.type === 'backspace' && !this.justCalculated) {
+          // Hold backspace for smooth continuous delete (when not in Smart AC mode)
           pressTimer = setTimeout(() => {
             longPressed = true;
             repeatInterval = setInterval(() => {
@@ -818,16 +1051,24 @@
 
     executeAction(action) {
       if (!action) return;
+      if (action.type === 'backspace' && this.justCalculated) {
+        this.haptic(1);
+        this.clearAll();
+        return;
+      }
+      if (action.type === 'clear') {
+        this.clearAll();
+        return;
+      }
+      if (action.type !== 'noop') {
+        this.setJustCalculated(false);
+      }
       switch (action.type) {
         case 'char': this.editor.insertChar(action.value); break;
         case 'text': this.editor.insertText(action.value); break;
         case 'fn': this.editor.insertFn(action.value); break;
         case 'template': this.editor.insertTemplate(action.value, action.preset || {}); break;
         case 'backspace': this.editor.backspace(); break;
-        case 'clear':
-          this.editor.clear();
-          this.el.resultArea.innerHTML = '';
-          break;
         case 'ans':
           if (this.lastAnswer) this.editor.insertText(this.lastAnswer);
           else this.showToast('尚无上一次计算结果');
@@ -1144,6 +1385,7 @@
     // Modal Sheets: History, Examples, Help
     // =========================================================================
     openSheet(title, actionsHtml, renderFn) {
+      clearTimeout(this._sheetCleanupTimer);
       this.el.sheetTitle.textContent = title;
       this.el.sheetActions.innerHTML = actionsHtml || '';
       renderFn();
@@ -1152,13 +1394,19 @@
 
     closeSheet() {
       this.el.modalBackdrop.classList.remove('open');
+      clearTimeout(this._sheetCleanupTimer);
+      this._sheetCleanupTimer = setTimeout(() => {
+        if (!this.el.modalBackdrop.classList.contains('open')) {
+          this.el.sheetBody.innerHTML = '';
+        }
+      }, 320);
     }
 
     openHistorySheet() {
       const clearBtnHtml = this.history.length > 0
         ? '<button class="res-mini-btn" id="btnClearHistory" style="color:var(--danger)">清空记录</button>'
         : '';
-      this.openSheet('历史记录', clearBtnHtml, () => {
+      this.openSheet(`历史记录 (${this.history.length}/${MAX_HISTORY})`, clearBtnHtml, () => {
         if (this.history.length === 0) {
           this.el.sheetBody.innerHTML = '<div class="empty-state">暂无计算历史记录</div>';
           return;
@@ -1225,6 +1473,88 @@
       });
     }
 
+    openThemeStudioSheet() {
+      this.openSheet('🎨 皮肤与动效工坊（实验版）', '', () => this.renderThemeStudioBody());
+    }
+
+    renderThemeStudioBody() {
+      const themes = window.FX_THEMES || [];
+      const s = this.settings;
+
+      const themeCardsHtml = themes.map(t => `
+        <button type="button" class="theme-card ${s.theme === t.id ? 'active' : ''}" data-theme-id="${t.id}">
+          <div class="theme-preview" style="background:${t.previewBg}">
+            <div class="theme-preview-accent" style="background:${t.previewAccent}"></div>
+          </div>
+          <div>
+            <div class="theme-info-name">${this.esc(t.name)}</div>
+            <div class="theme-info-desc">${this.esc(t.desc)}</div>
+          </div>
+        </button>
+      `).join('');
+
+      this.el.sheetBody.innerHTML = `
+        <div class="studio-section-title">
+          <span>精选主题皮肤（共 ${themes.length} 套）</span>
+          <span style="font-weight:400;opacity:.75">即时生效</span>
+        </div>
+        <div class="theme-grid">${themeCardsHtml}</div>
+
+        <div class="studio-section-title"><span>氛围与清空动效</span></div>
+        <div class="fx-list">
+          <div class="fx-row">
+            <div>
+              <div class="fx-row-title">流体极光氛围光</div>
+              <div class="fx-row-sub">三层柔光极光随主题色系在背景中缓慢游弋流动</div>
+            </div>
+            <button type="button" class="fx-toggle ${s.ambient ? 'on' : ''}" id="toggleAmbient" aria-label="开关流体极光"></button>
+          </div>
+
+          <div class="fx-row">
+            <div>
+              <div class="fx-row-title">AC 代码块消散动画</div>
+              <div class="fx-row-sub">清空时每个数字与符号逐块化作微代码块上浮消散</div>
+            </div>
+            <button type="button" class="fx-toggle ${s.acBlocks !== false ? 'on' : ''}" id="toggleAcBlocks" aria-label="开关代码块消散动画"></button>
+          </div>
+        </div>
+      `;
+
+      this.el.sheetBody.querySelectorAll('.theme-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const id = card.dataset.themeId;
+          this.settings.theme = id;
+          this.saveSettings();
+          this.applyTheme();
+          this.haptic(1);
+          this.renderThemeStudioBody();
+          const meta = window.getThemeMeta(id);
+          this.showToast(`已切换皮肤「${meta.name}」`);
+        });
+      });
+
+      const blkToggle = document.getElementById('toggleAcBlocks');
+      if (blkToggle) {
+        blkToggle.addEventListener('click', () => {
+          this.settings.acBlocks = !(this.settings.acBlocks !== false);
+          this.saveSettings();
+          this.haptic(0);
+          this.renderThemeStudioBody();
+        });
+      }
+
+      const ambToggle = document.getElementById('toggleAmbient');
+      if (ambToggle) {
+        ambToggle.addEventListener('click', () => {
+          this.settings.ambient = !this.settings.ambient;
+          this.saveSettings();
+          this.applyFXSettings();
+          this.haptic(0);
+          this.renderThemeStudioBody();
+        });
+      }
+    }
+
     openHelpSheet() {
       this.openSheet('使用说明', '', () => {
         this.el.sheetBody.innerHTML = `
@@ -1237,8 +1567,8 @@
             </ul>
           </div>
           <div class="help-section">
-            <h4>2. 快捷清空 & 右下角三角 ◢ 扩展键</h4>
-            <p>输入公式后，公式栏底部右侧会出现圆形 <b>×</b> 按钮，点击即可一键全部清空；长按 <b>⌫</b> 可连续退格。</p>
+            <h4>2. 智能 AC 清空 & 右下角三角 ◢ 扩展键</h4>
+            <p>算完结果后，键盘右上角 <b>⌫</b> 会自动变身为 <b>AC</b> 方便一键清空开始新题（点击公式栏或光标键立即切回退格）；编辑途中也可随时点击键盘上方右侧的 <b>AC</b> 胶囊一键清空，长按 <b>⌫</b> 支持连续退格。</p>
             <p>带右下角小三角的按键（如 <b>□²</b>、<b>√□</b>、<b>□/□</b>、<b>x°</b>），<b>长按</b>或<b>鼠标右键</b>可弹出扩展菜单（如立方、任意次幂、n次方根、带分数）。</p>
           </div>
           <div class="help-section">
