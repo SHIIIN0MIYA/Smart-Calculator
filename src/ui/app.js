@@ -857,6 +857,7 @@
       this.currentPage = pageIdx;
       this.renderPageTabs();
       this.renderKeypad(dir);
+      this.renderEditPresets();
       this.updateFillNumPadBtn();
     }
 
@@ -1154,7 +1155,8 @@
 
     renderEditPresets() {
       const presets = window.ModuleRegistry.PRESETS;
-      const active = this.store.layout.activePreset;
+      const page = this.store.layout.pages[this.currentPage];
+      const active = page ? (page.presetId || (this.currentPage === 0 ? this.store.layout.activePreset : '')) : '';
       this.el.presetStrip.innerHTML = Object.entries(presets).map(([id, p]) => `
         <button class="preset-pill ${active === id ? 'active' : ''}" data-preset="${id}" title="${this.esc(p.desc)}">${this.esc(p.name)}</button>
       `).join('');
@@ -1162,12 +1164,13 @@
       this.el.presetStrip.querySelectorAll('.preset-pill').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.preset;
-          this.store.applyPreset(id);
-          if (this.currentPage >= this.store.layout.pages.length) this.currentPage = 0;
+          this.store.applyPreset(id, this.currentPage);
           this.renderEditPresets();
           this.renderPageTabs();
           this.renderKeypad('left');
-          this.showToast(`已切换模块方案：${presets[id].name}`);
+          this.updateFillNumPadBtn();
+          const curName = this.store.layout.pages[this.currentPage].name;
+          this.showToast(`已将「${presets[id].name}」应用到「${curName}」（其他页面已保留）`);
         });
       });
     }

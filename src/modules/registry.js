@@ -242,87 +242,80 @@
     };
   }
 
-  // Modular Preset Packs (swap the non-numeric zones on Page 1 & Page 2 with 1 click!)
+  // Preset slot templates (applied cleanly to the CURRENT page without overwriting other pages!)
   const PRESETS = {
     classic: {
       name: '原版经典',
-      desc: '完整还原参考界面的标准科学公式键盘',
-      apply(layout) {
+      desc: '当前页恢复为标准经典布局（不删除其他页面）',
+      getSlots(pageIdx) {
         const def = createDefaultLayout();
-        layout.pages = def.pages;
-        layout.activePreset = 'classic';
+        return pageIdx === 1
+          ? { slots: def.pages[1].slots, hasNumericCore: false }
+          : { slots: def.pages[0].slots, hasNumericCore: true };
       }
     },
     calculus: {
       name: '高数微积分',
-      desc: '首页左侧集成求导、对数、指数、分数与 x/π',
-      apply(layout) {
-        const def = createDefaultLayout();
-        def.pages[0].slots = [
-          'powN', 'sqrt', 'frac', 'lparen', 'rparen', 'backspace',
-          'deriv', 'var_x', 'num_7', 'num_8', 'num_9', 'div',
-          'ln', 'exp_e', 'num_4', 'num_5', 'num_6', 'mul',
-          'sin', 'const_pi', 'num_1', 'num_2', 'num_3', 'sub',
-          'cos', 'const_e', 'num_0', 'num_dot', 'num_eq', 'add'
-        ];
-        def.pages[1].slots[28] = 'sinh';
-        def.pages[1].slots[29] = 'cosh';
-        layout.pages = def.pages;
-        layout.activePreset = 'calculus';
+      desc: '左侧集成求导、对数、指数、分数与 x/π（保留数字区）',
+      getSlots() {
+        return {
+          hasNumericCore: true,
+          slots: [
+            'powN', 'sqrt', 'frac', 'lparen', 'rparen', 'backspace',
+            'deriv', 'var_x', 'num_7', 'num_8', 'num_9', 'div',
+            'ln', 'exp_e', 'num_4', 'num_5', 'num_6', 'mul',
+            'sin', 'const_pi', 'num_1', 'num_2', 'num_3', 'sub',
+            'cos', 'const_e', 'num_0', 'num_dot', 'num_eq', 'add'
+          ]
+        };
       }
     },
     algebra: {
       name: '方程与不等式',
-      desc: '首页直接配备未知数 x/y、不等号与分数模板',
-      apply(layout) {
-        const def = createDefaultLayout();
-        def.pages[0].slots = [
-          'pow2', 'sqrt', 'frac', 'lparen', 'rparen', 'backspace',
-          'var_x', 'var_y', 'num_7', 'num_8', 'num_9', 'div',
-          'gt', 'lt', 'num_4', 'num_5', 'num_6', 'mul',
-          'gte', 'lte', 'num_1', 'num_2', 'num_3', 'sub',
-          'abs', 'clear_ac', 'num_0', 'num_dot', 'num_eq', 'add'
-        ];
-        def.pages[1].slots[28] = 'var_z';
-        def.pages[1].slots[29] = 'ans';
-        layout.pages = def.pages;
-        layout.activePreset = 'algebra';
+      desc: '直接配备未知数 x/y、不等号与分数模板（保留数字区）',
+      getSlots() {
+        return {
+          hasNumericCore: true,
+          slots: [
+            'pow2', 'sqrt', 'frac', 'lparen', 'rparen', 'backspace',
+            'var_x', 'var_y', 'num_7', 'num_8', 'num_9', 'div',
+            'gt', 'lt', 'num_4', 'num_5', 'num_6', 'mul',
+            'gte', 'lte', 'num_1', 'num_2', 'num_3', 'sub',
+            'abs', 'clear_ac', 'num_0', 'num_dot', 'num_eq', 'add'
+          ]
+        };
       }
     },
     discrete: {
       name: '概率与数论',
-      desc: '快速调用阶乘、排列组合、取模、最大公约数',
-      apply(layout) {
-        const def = createDefaultLayout();
-        def.pages[0].slots = [
-          'powN', 'fact', 'frac', 'lparen', 'rparen', 'backspace',
-          'ncr', 'npr', 'num_7', 'num_8', 'num_9', 'div',
-          'mod', 'comma', 'num_4', 'num_5', 'num_6', 'mul',
-          'gcd', 'lcm', 'num_1', 'num_2', 'num_3', 'sub',
-          'floor', 'percent', 'num_0', 'num_dot', 'num_eq', 'add'
-        ];
-        def.pages[1].slots[28] = 'ceil';
-        def.pages[1].slots[29] = 'ans';
-        layout.pages = def.pages;
-        layout.activePreset = 'discrete';
+      desc: '快速调用阶乘、排列组合、取模、最大公约数（保留数字区）',
+      getSlots() {
+        return {
+          hasNumericCore: true,
+          slots: [
+            'powN', 'fact', 'frac', 'lparen', 'rparen', 'backspace',
+            'ncr', 'npr', 'num_7', 'num_8', 'num_9', 'div',
+            'mod', 'comma', 'num_4', 'num_5', 'num_6', 'mul',
+            'gcd', 'lcm', 'num_1', 'num_2', 'num_3', 'sub',
+            'floor', 'percent', 'num_0', 'num_dot', 'num_eq', 'add'
+          ]
+        };
       }
     },
     engineering: {
       name: '工程计算',
-      desc: '配备 10ⁿ、倒数、双曲函数、Ans 与 AC 快清',
-      apply(layout) {
-        const def = createDefaultLayout();
-        def.pages[0].slots = [
-          'powN', 'sqrt', 'exp_10', 'lparen', 'rparen', 'backspace',
-          'sin', 'lg', 'num_7', 'num_8', 'num_9', 'div',
-          'cos', 'ln', 'num_4', 'num_5', 'num_6', 'mul',
-          'tan', 'inv_frac', 'num_1', 'num_2', 'num_3', 'sub',
-          'ans', 'clear_ac', 'num_0', 'num_dot', 'num_eq', 'add'
-        ];
-        def.pages[1].slots[28] = 'sinh';
-        def.pages[1].slots[29] = 'tanh';
-        layout.pages = def.pages;
-        layout.activePreset = 'engineering';
+      desc: '配备 10ⁿ、倒数、双曲函数、Ans 与 AC 快清（保留数字区）',
+      getSlots() {
+        return {
+          hasNumericCore: true,
+          slots: [
+            'powN', 'sqrt', 'exp_10', 'lparen', 'rparen', 'backspace',
+            'sin', 'lg', 'num_7', 'num_8', 'num_9', 'div',
+            'cos', 'ln', 'num_4', 'num_5', 'num_6', 'mul',
+            'tan', 'inv_frac', 'num_1', 'num_2', 'num_3', 'sub',
+            'ans', 'clear_ac', 'num_0', 'num_dot', 'num_eq', 'add'
+          ]
+        };
       }
     }
   };
@@ -366,7 +359,9 @@
 
     setSlot(pageIdx, slotIdx, moduleId) {
       if (this.isSlotLocked(pageIdx, slotIdx)) return false;
-      this.layout.pages[pageIdx].slots[slotIdx] = moduleId;
+      const page = this.layout.pages[pageIdx];
+      page.slots[slotIdx] = moduleId;
+      page.presetId = 'custom';
       this.layout.activePreset = 'custom';
       this.save();
       return true;
@@ -375,20 +370,31 @@
     swapSlots(pageIdx, idxA, idxB) {
       if (idxA === idxB) return false;
       if (this.isSlotLocked(pageIdx, idxA) || this.isSlotLocked(pageIdx, idxB)) return false;
-      const slots = this.layout.pages[pageIdx].slots;
+      const page = this.layout.pages[pageIdx];
+      const slots = page.slots;
       const tmp = slots[idxA];
       slots[idxA] = slots[idxB];
       slots[idxB] = tmp;
+      page.presetId = 'custom';
       this.layout.activePreset = 'custom';
       this.save();
       return true;
     }
 
-    applyPreset(presetId) {
-      if (!PRESETS[presetId]) return false;
-      const customMods = this.layout.customModules || {};
-      PRESETS[presetId].apply(this.layout);
-      this.layout.customModules = customMods;
+    // Apply preset ONLY to targetPageIdx (preserves Page 0 "原版经典" and all other custom pages!)
+    applyPreset(presetId, targetPageIdx = 0) {
+      const preset = PRESETS[presetId];
+      const page = this.layout.pages[targetPageIdx];
+      if (!preset || !page) return false;
+      const tpl = preset.getSlots(targetPageIdx);
+      page.slots = tpl.slots.slice();
+      page.hasNumericCore = !!tpl.hasNumericCore;
+      page.presetId = presetId;
+      // On newly added custom pages with default placeholder name ("模块页 N"), auto-label with preset name
+      if (targetPageIdx >= 2 && (/^模块页\s*\d+$/.test(page.name) || Object.values(PRESETS).some(p => p.name === page.name))) {
+        page.name = preset.name;
+      }
+      if (targetPageIdx === 0) this.layout.activePreset = presetId;
       this.save();
       return true;
     }
