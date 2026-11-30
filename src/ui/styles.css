@@ -378,8 +378,8 @@ html, body {
    Top Header Bar
    ========================================================================== */
 .top-bar {
-  height: 52px;
-  padding: 0 16px;
+  height: calc(52px + var(--safe-top, env(safe-area-inset-top, 0px)));
+  padding: var(--safe-top, env(safe-area-inset-top, 0px)) 16px 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1019,7 +1019,7 @@ html, body {
    ========================================================================== */
 .keypad-container {
   background: var(--keypad-bg);
-  padding: 10px 10px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 10px calc(12px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
   flex-shrink: 0;
   position: relative;
   border-top: 1px solid var(--border-subtle);
@@ -1510,7 +1510,7 @@ html, body {
 /* Toast notification */
 .toast {
   position: absolute;
-  top: 58px;
+  top: calc(58px + var(--safe-top, env(safe-area-inset-top, 0px)));
   left: 50%;
   transform: translateX(-50%) translateY(-14px);
   background: rgba(15, 23, 42, 0.88);
