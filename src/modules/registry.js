@@ -130,8 +130,20 @@
     exp_e: { id: 'exp_e', name: '指数 eⁿ', category: 'log_exp', html: ICONS.expE, style: 'white', action: { type: 'template', value: 'expBase', preset: { base: 'e' } } },
     exp_10: { id: 'exp_10', name: '科学计数 10ⁿ', category: 'log_exp', html: ICONS.exp10, style: 'white', action: { type: 'template', value: 'expBase', preset: { base: '10' } } },
 
-    // Calculus & Fractions
+    // Calculus, Fractions, Laplace & ODE
     deriv: { id: 'deriv', name: "求导 ()'", category: 'calculus', html: ICONS.deriv, style: 'blue-tint', action: { type: 'template', value: 'deriv' } },
+    laplace: {
+      id: 'laplace', name: '拉普拉斯变换 ℒ', category: 'calculus',
+      html: '<span class="k-glyph" style="font-size:17px;font-weight:600">ℒ</span>', style: 'blue-tint',
+      action: { type: 'fn', value: 'ℒ' }
+    },
+    ilaplace: {
+      id: 'ilaplace', name: '拉普拉斯逆变换 ℒ⁻¹', category: 'calculus',
+      html: '<span class="k-glyph" style="font-size:15px;font-weight:600">ℒ<sup>-1</sup></span>', style: 'blue-tint',
+      action: { type: 'fn', value: 'ℒ⁻¹' }
+    },
+    ode_y1: { id: 'ode_y1', name: "一阶导 y'", category: 'calculus', html: '<span class="k-glyph"><i>y</i>′</span>', style: 'white', action: { type: 'text', value: "y'" } },
+    ode_y2: { id: 'ode_y2', name: "二阶导 y''", category: 'calculus', html: '<span class="k-glyph"><i>y</i>″</span>', style: 'white', action: { type: 'text', value: "y''" } },
     frac: {
       id: 'frac', name: '分数 □/□', category: 'calculus', html: ICONS.frac, style: 'blue-tint',
       action: { type: 'template', value: 'frac' },
@@ -153,6 +165,8 @@
     var_z: { id: 'var_z', name: '变量 z', category: 'algebra', html: 'z', style: 'white', action: { type: 'char', value: 'z' } },
     var_m: { id: 'var_m', name: '变量 m', category: 'algebra', html: 'm', style: 'white', action: { type: 'char', value: 'm' } },
     var_n: { id: 'var_n', name: '变量 n', category: 'algebra', html: 'n', style: 'white', action: { type: 'char', value: 'n' } },
+    var_t: { id: 'var_t', name: '时域变量 t', category: 'algebra', html: 't', style: 'white', action: { type: 'char', value: 't' } },
+    var_s: { id: 'var_s', name: '复频域变量 s', category: 'algebra', html: 's', style: 'white', action: { type: 'char', value: 's' } },
     const_pi: { id: 'const_pi', name: '圆周率 π', category: 'algebra', html: 'π', style: 'white', action: { type: 'char', value: 'π' } },
     const_e: { id: 'const_e', name: '自然常数 e', category: 'algebra', html: 'e', style: 'white', action: { type: 'char', value: 'e' } },
     const_phi: { id: 'const_phi', name: '黄金比例 φ', category: 'algebra', html: 'φ', style: 'white', action: { type: 'char', value: 'φ' } },
@@ -235,7 +249,7 @@
             // Row 3
             'gte', 'lte', 'arcsin', 'arccos', 'arctan', 'arccot',
             // Row 4
-            'deriv', 'frac', 'const_pi', 'percent', 'empty', 'empty'
+            'deriv', 'frac', 'const_pi', 'percent', 'laplace', 'ilaplace'
           ]
         }
       ]
@@ -251,6 +265,22 @@
         const def = createDefaultLayout();
         layout.pages = def.pages;
         layout.activePreset = 'classic';
+      }
+    },
+    signals: {
+      name: '信号与微分',
+      desc: '专为拉普拉斯正逆变换与一/二阶微分方程打造的特别版方案',
+      apply(layout) {
+        const def = createDefaultLayout();
+        def.pages[0].slots = [
+          'pow2', 'frac', 'laplace', 'lparen', 'rparen', 'backspace',
+          'ilaplace', 'var_s', 'num_7', 'num_8', 'num_9', 'div',
+          'ode_y2', 'var_t', 'num_4', 'num_5', 'num_6', 'mul',
+          'ode_y1', 'var_y', 'num_1', 'num_2', 'num_3', 'sub',
+          'exp_e', 'sin', 'num_0', 'num_dot', 'num_eq', 'add'
+        ];
+        layout.pages = def.pages;
+        layout.activePreset = 'signals';
       }
     },
     calculus: {

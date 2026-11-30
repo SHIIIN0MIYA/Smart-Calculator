@@ -668,7 +668,7 @@
         if (item.type === 'char') {
           let cls = 'fe-char';
           if ('+-×÷=<>≥≤'.includes(item.value)) cls += ' fe-op';
-          else if (/^[abcmnxyz]$/.test(item.value)) {
+          else if (/^[abcmnstxyz]$/.test(item.value)) {
             // Only italicize standalone algebra variables (not letters inside function names like sin/cos/exp)
             const slotObj = this.slotMap.get(slotId);
             const prev = slotObj && idx > 0 ? slotObj.items[idx - 1] : null;

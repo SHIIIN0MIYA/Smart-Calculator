@@ -9,6 +9,7 @@ const jsFiles = [
   'src/math/bigdec.js',
   'src/math/rational.js',
   'src/math/cas.js',
+  'src/math/calculus_ext.js',
   'src/math/editor.js',
   'src/modules/registry.js',
   'src/ui/fx.js',
