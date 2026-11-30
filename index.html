@@ -333,6 +333,60 @@
       background: #131a26;
       color: #f1f5f9;
     }
+    .device-screen.is-cyber {
+      background: radial-gradient(circle at 20% 0%, rgba(0, 210, 255, 0.25), transparent 55%),
+                  radial-gradient(circle at 85% 25%, rgba(236, 72, 153, 0.22), transparent 55%),
+                  #120e24;
+      color: #f5f3ff;
+    }
+    .device-screen.is-glass {
+      background: linear-gradient(135deg, #d7ecff 0%, #ebe1ff 48%, #ffe3f1 100%);
+      color: #172038;
+    }
+    .device-screen.is-cyber .mock-res-card {
+      background: rgba(31, 23, 62, 0.85);
+      border-color: rgba(34, 230, 255, 0.35);
+    }
+    .device-screen.is-cyber .mock-keypad { background: #0e0a1d; }
+    .device-screen.is-cyber .mk { background: #1a1533; color: #a5b4fc; }
+    .device-screen.is-cyber .mk.num { background: #231847; color: #f5f3ff; }
+    .device-screen.is-cyber .mk.op { color: #22e6ff; }
+    .device-screen.is-cyber .mk.calc { background: linear-gradient(135deg, #00d2ff, #a855f7, #ec4899); }
+    .device-screen.is-glass .mock-res-card {
+      background: rgba(255, 255, 255, 0.72);
+      border-color: rgba(255, 255, 255, 0.88);
+    }
+    .device-screen.is-glass .mock-keypad { background: rgba(255, 255, 255, 0.38); }
+    .device-screen.is-glass .mk { background: rgba(255, 255, 255, 0.72); color: #334155; }
+    .device-screen.is-glass .mk.num { background: rgba(224, 240, 255, 0.78); color: #172038; }
+    .device-screen.is-glass .mk.op { color: #4f46e5; }
+    .device-screen.is-glass .mk.calc { background: linear-gradient(135deg, #6366f1, #3b82f6, #06b6d4); }
+
+    .swatch-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+    }
+    @media (max-width: 640px) { .swatch-strip { grid-template-columns: repeat(2, 1fr); } }
+    .swatch-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #f5f5f7;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #1d1d1f;
+    }
+    .swatch-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      flex-shrink: 0;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
     .mock-topbar {
       display: flex;
       justify-content: space-between;
@@ -1087,12 +1141,12 @@
 
     <div class="hero-eyebrow">
       <span class="eyebrow-dot"></span>
-      <span>Smart Calculator v1.0 · Windows / Android / 零依赖单文件</span>
+      <span>Smart Calculator v1.1 · 8 套皮肤 · 流体极光 · 跨平台零依赖</span>
     </div>
 
     <h1 class="hero-title">精确到 80 位，<br/>自由到每一键。</h1>
     <p class="hero-sub">
-      为理工学习与工程计算重新构想的高级智能计算器。内置原生 BigInt 任意精度引擎、完整符号微积分与方程组求解，并将数字核心以外的每一颗按键彻底模块化。
+      为理工学习与工程计算重新构想的高级智能计算器。内置原生 BigInt 任意精度引擎、完整符号微积分与方程组求解、8 套旗舰皮肤与缓慢流体极光，并将数字核心以外的每一颗按键彻底模块化。
     </p>
 
     <div class="hero-actions">
@@ -1113,9 +1167,10 @@
     <!-- 3D Scroll & Pointer Parallax Device Mockup -->
     <div class="device-stage" id="deviceStage">
       <div class="device-mode-pills">
-        <button class="device-mode-btn active" data-mock="numeric">数字主面板</button>
-        <button class="device-mode-btn" data-mock="more">更多科学面板</button>
-        <button class="device-mode-btn" data-mock="dark">深色模式</button>
+        <button class="device-mode-btn active" data-mock="numeric">晴空主面板</button>
+        <button class="device-mode-btn" data-mock="glass">液态玻璃</button>
+        <button class="device-mode-btn" data-mock="cyber">赛博霓虹</button>
+        <button class="device-mode-btn" data-mock="more">更多科学</button>
       </div>
       <div class="titanium-frame" id="titaniumFrame">
         <div class="device-screen" id="deviceScreen">
@@ -1265,6 +1320,25 @@
             <span class="f-tag">桌面 + 手机双端触控拖拽</span>
           </div>
         </div>
+
+        <!-- Bento 4: 8 Color Themes & Flowing Aurora -->
+        <div class="bento-card span-12 reveal">
+          <div class="bento-eyebrow">v1.1 全新视觉工坊 · 8 套精雕皮肤 + 真·缓慢流体极光</div>
+          <h3 class="bento-title">随心换装，三层柔光极光在背景缓缓流淌。</h3>
+          <p class="bento-desc">
+            点击左上角彩虹「皮肤」按钮即刻打开视觉工坊。每一套皮肤都独立调校了公式对比度与三色极光色盘，纯 GPU 合成层缓慢游弋；支持结果栏一键「科学计数」切换、自适应满宽分式横线与严格 30 条历史记录内存保护。
+          </p>
+          <div class="swatch-strip">
+            <div class="swatch-chip"><span class="swatch-dot" style="background:linear-gradient(135deg,#fff,#369df4)"></span>晴空原版</div>
+            <div class="swatch-chip"><span class="swatch-dot" style="background:linear-gradient(135deg,#131a26,#4dabff)"></span>深邃夜空</div>
+            <div class="swatch-chip"><span class="swatch-dot" style="background:linear-gradient(135deg,#fff5f9,#e83e80)"></span>樱花奶霜</div>
+            <div class="swatch-chip"><span class="swatch-dot" style="background:linear-gradient(135deg,#f6fcf8,#169c6b)"></span>抹茶清露</div>
+            <div class="swatch-chip"><span class="swatch-dot" style="background:linear-gradient(135deg,#fff7f0,#eb5e28)"></span>落日橘光</div>
+            <div class="swatch-chip"><span class="swatch-dot" style="background:linear-gradient(135deg,#1a1038,#22e6ff)"></span>赛博霓虹</div>
+            <div class="swatch-chip"><span class="swatch-dot" style="background:linear-gradient(135deg,#c7e6ff,#e4d5ff,#ffd9ec)"></span>液态玻璃</div>
+            <div class="swatch-chip"><span class="swatch-dot" style="background:linear-gradient(135deg,#1f1e1c,#f5a623)"></span>复古黑胶</div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -1313,9 +1387,9 @@
       <div class="backspace-demo reveal">
         <div>
           <div class="section-kicker" style="margin-bottom:8px">细腻到每一毫秒的编辑手感</div>
-          <h3 style="margin:0 0 12px;font-size:clamp(22px,3vw,30px);letter-spacing:-0.02em">独创「两步退格法则」，改高次幂顺滑如丝。</h3>
+          <h3 style="margin:0 0 12px;font-size:clamp(22px,3vw,30px);letter-spacing:-0.02em">两步退格法则 + 智能 AC 代码块消散。</h3>
           <p style="margin:0;font-size:15px;line-height:1.65;color:var(--text-on-dark-muted)">
-            输完 5² 后按第 1 下退格只删掉指数「2」并保留虚线占位框 5<sup>□</sup>，让你直接改输 3、4 算高次幂；再按第 2 下才干净移除占位框回到 5。立方根 ³√□、分数 □/□、对数 log<sub>□</sub>(□) 全部贯彻同一逻辑，并在公式栏底部配备独立圆形「×」一键清空。
+            输完 5² 后按第 1 下退格只删掉指数「2」并保留虚线占位框 5<sup>□</sup>，让你直接改输 3、4 算高次幂；再按第 2 下才干净移除占位框回到 5。算完结果后 ⌫ 自动变身为 AC，并在键盘右上方提供固定 AC 胶囊；点击 AC 时所有字符与分式/根号逐个化作微代码块 120fps 上浮消散。
           </p>
         </div>
         <div class="bs-display">
@@ -1347,7 +1421,7 @@
             <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5L10.5 4.4V11.6H3V5.5ZM11.5 4.25L21 3V11.6H11.5V4.25ZM3 12.6H10.5V19.6L3 18.5V12.6ZM11.5 12.6H21V21L11.5 19.75V12.6Z"/></svg>
           </div>
           <h3 class="dl-title">Windows 桌面版</h3>
-          <div class="dl-meta">高级计算器.exe · 53 KB · 需与同目录 HTML 配合</div>
+          <div class="dl-meta">高级计算器.exe · 54 KB · v1.1.0（需与同目录 HTML 配合）</div>
           <ul class="dl-list">
             <li>双击秒开无地址栏独立桌面应用窗口</li>
             <li>内嵌 6 尺寸高清圆角图标，支持固定到任务栏</li>
@@ -1362,11 +1436,11 @@
             <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85L6.4 9.48C3.3 11.25 1.28 14.44 1 18h22c-.28-3.56-2.3-6.75-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
           </div>
           <h3 class="dl-title">Android 手机版</h3>
-          <div class="dl-meta">高级计算器.apk · 125 KB · Android 7.0 – 16</div>
+          <div class="dl-meta">高级计算器.apk · 133 KB · v1.1.0 · Android 7.0 – 16</div>
           <ul class="dl-list">
-            <li>官方 v2 + v3 签名校验，零冗余权限纯离线</li>
-            <li>原生状态栏深浅主题同步与系统返回手势支持</li>
-            <li>专为触屏打造的模块化拖拽换位与长按连删</li>
+            <li>官方 v2 + v3 签名，竖屏防误翻锁定与原生轻震马达反馈</li>
+            <li>8 套多彩皮肤联动系统状态栏深浅图标与导航栏配色</li>
+            <li>触屏模块化拖拽换位、两步退格与 30 条内存保护历史</li>
           </ul>
           <a href="高级计算器.apk" download="高级计算器.apk" class="btn-apple btn-primary dl-btn">下载 Android (.apk)</a>
         </div>
@@ -1377,11 +1451,11 @@
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
           </div>
           <h3 class="dl-title">单文件离线版</h3>
-          <div class="dl-meta">高级计算器.html · 262 KB · 全平台通用</div>
+          <div class="dl-meta">高级计算器.html · 301 KB · v1.1.0 · 全平台通用</div>
           <ul class="dl-list">
-            <li>单 HTML 文件包含完整数学引擎与全部动效</li>
-            <li>Windows / macOS / Linux / 平板双击即可打开</li>
-            <li>本地持久保存历史记录与自定义模块化布局</li>
+            <li>单 HTML 文件包含完整数学引擎、8 套皮肤与全部动效</li>
+            <li>Windows / macOS / Linux / 平板双击即可离线运行</li>
+            <li>一键科学计数法切换、持久化自定义模块与历史记录</li>
           </ul>
           <a href="高级计算器.html" class="btn-apple btn-primary dl-btn" style="background:#1d1d1f;box-shadow:none">立即打开网页版 ↗</a>
         </div>
@@ -1548,26 +1622,34 @@
       ];
 
       function renderMock(mode) {
-        const isDark = mode === 'dark';
+        const isCyber = mode === 'cyber';
+        const isGlass = mode === 'glass';
         const isMore = mode === 'more';
-        deviceScreen.classList.toggle('is-dark', isDark);
+        deviceScreen.classList.toggle('is-dark', false);
+        deviceScreen.classList.toggle('is-cyber', isCyber);
+        deviceScreen.classList.toggle('is-glass', isGlass);
         const keys = isMore ? MOCK_MORE : MOCK_NUMERIC;
         mockKeypad.innerHTML = keys.map(([lbl, cls]) =>
           `<div class="mk ${cls}" style="${lbl ? '' : 'opacity:0;box-shadow:none'}">${lbl}</div>`
         ).join('');
 
         if (isMore) {
-          mockFormula.innerHTML = `<span>(sin(2<i>x</i>))′<span class="mock-caret"></span></span><span style="font-size:12px;opacity:.45">×</span>`;
+          mockFormula.innerHTML = `<span>(sin(2<i>x</i>))′<span class="mock-caret"></span></span><span style="font-size:11px;color:#ef4444;font-weight:700">AC</span>`;
           mockBadge.textContent = '符号求导结果';
           mockExact.textContent = '2cos(2x)';
           mockDec.textContent = '应用链式法则与基本初等函数求导公式自动化简';
-        } else if (isDark) {
-          mockFormula.innerHTML = `<span><i>x</i>² − 2<i>x</i> − 1 = 0<span class="mock-caret"></span></span><span style="font-size:12px;opacity:.45">×</span>`;
-          mockBadge.textContent = '方程求解结果';
+        } else if (isCyber) {
+          mockFormula.innerHTML = `<span><i>x</i>² − 2<i>x</i> − 1 = 0<span class="mock-caret"></span></span><span style="font-size:11px;color:#22e6ff;font-weight:700">科学计数</span>`;
+          mockBadge.textContent = '赛博霓虹 · 方程求解';
           mockExact.textContent = 'x = 1 ± √2';
-          mockDec.textContent = 'x₁ ≈ -0.41421356237309504880...  x₂ ≈ 2.41421356237309504880...';
+          mockDec.textContent = 'x₁ ≈ −4.14213562373095 × 10⁻¹  x₂ ≈ 2.41421356237309 × 10⁰';
+        } else if (isGlass) {
+          mockFormula.innerHTML = `<span>1 / (2π√(LC))<span class="mock-caret"></span></span><span style="font-size:11px;color:#4f46e5;font-weight:700">科学计数</span>`;
+          mockBadge.textContent = '液态玻璃 · 工程科学计数';
+          mockExact.textContent = '1.8955077880 × 10⁵';
+          mockDec.textContent = 'LC 谐振频率高精度计算 · 常规 / 科学计数一键切换';
         } else {
-          mockFormula.innerHTML = `<span>sin(60°)<span class="mock-caret"></span></span><span style="font-size:12px;opacity:.45">×</span>`;
+          mockFormula.innerHTML = `<span>sin(60°)<span class="mock-caret"></span></span><span style="font-size:11px;color:#ef4444;font-weight:700">AC</span>`;
           mockBadge.textContent = '高精度结果 (50位)';
           mockExact.textContent = '√3 / 2';
           mockDec.textContent = '0.86602540378443864676372317075293618347140262690519';
