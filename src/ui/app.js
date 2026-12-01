@@ -150,7 +150,6 @@
         keypadGrid: document.getElementById('keypadGrid'),
         pageTabs: document.getElementById('pageTabs'),
         editBanner: document.getElementById('editBanner'),
-        editBannerTitle: document.getElementById('editBannerTitle'),
         tabTrashZone: document.getElementById('tabTrashZone'),
         presetStrip: document.getElementById('presetStrip'),
         btnSwitchPage: document.getElementById('btnSwitchPage'),
@@ -1066,34 +1065,14 @@
       }
     }
 
-    updateEditBannerHint() {
-      if (!this.el.editBannerTitle) return;
-      this.el.editBannerTitle.textContent = (this.currentPage >= 2)
-        ? '✨ 点当前标签改名 · 长按拖删/排序'
-        : '✨ 拖拽换位 / 点击替换';
-    }
-
     renderPageTabs() {
       const pages = this.store.layout.pages;
       this.el.pageTabs.classList.add('visible');
-      const tabsHtml = pages.map((p, idx) => {
+      this.el.pageTabs.innerHTML = pages.map((p, idx) => {
         const isCustom = idx >= 2;
         const cls = `page-tab-btn${idx === this.currentPage ? ' active' : ''}${isCustom && this.editMode ? ' is-custom-editable' : ''}`;
-        const title = isCustom && this.editMode
-          ? '点击已选标签可改名；长按拖拽可排序或拖至红色区删除'
-          : this.esc(p.name);
-        return `<button type="button" class="${cls}" data-pidx="${idx}" title="${title}"><span class="tab-label">${this.esc(p.name)}</span></button>`;
+        return `<button type="button" class="${cls}" data-pidx="${idx}"><span class="tab-label">${this.esc(p.name)}</span></button>`;
       }).join('');
-      this.el.pageTabs.innerHTML = tabsHtml +
-        `<button type="button" class="page-tab-add" id="btnQuickAddTab" title="添加纯符号扩展页或新建自定义页" aria-label="添加扩展页">+</button>`;
-
-      const addBtn = document.getElementById('btnQuickAddTab');
-      if (addBtn) {
-        addBtn.addEventListener('click', () => {
-          this.haptic(0);
-          this.openAddPageSheet();
-        });
-      }
 
       this.el.pageTabs.querySelectorAll('.page-tab-btn').forEach(btn => {
         const idx = parseInt(btn.dataset.pidx, 10);
@@ -1108,8 +1087,6 @@
           });
         }
       });
-
-      this.updateEditBannerHint();
 
       // Update bottom-left switch button label ("更多" on numeric page, "数字" on others)
       const nextIdx = (this.currentPage + 1) % pages.length;
@@ -1517,9 +1494,6 @@
       this.renderEditPresets();
       this.renderKeypad();
       this.updateFillNumPadBtn();
-      if (this.editMode) {
-        this.showToast('拖拽按键换位 · 长按自定义标签可排序或拖删');
-      }
     }
 
     renderEditPresets() {
@@ -1967,12 +1941,11 @@
             <button type="button" class="pack-card" data-pack="__blank__">
               <div>
                 <div class="pack-card-title">＋ 新建空白自定义页</div>
-                <div class="io-option-desc">30 格空白画布，可自由拼装任意符号，或点「⊞ 填数字键盘」自行组装混合页</div>
+                <div class="io-option-desc">30 格空白画布，完全自由拼装</div>
               </div>
               <span class="pack-card-badge">新建</span>
             </button>
           </div>
-          <div class="pack-tip">💡 所有扩展页均为 30 格纯符号设计，会自动添加到「数字 / 更多」后面；如需在任意页加入数字键盘，点击「🧩 自定义」→「⊞ 填数字键盘」即可自由组装。</div>
         `;
 
         this.el.sheetBody.querySelectorAll('.pack-card').forEach(card => {
@@ -1985,7 +1958,7 @@
               this.closeSheet();
               if (!this.editMode) this.toggleEditMode();
               this.switchToPage(newIdx, 'left');
-              this.showToast(`已新建「${name}」，点当前标签可改名，长按可拖删`);
+              this.showToast(`已新建「${name}」`);
               return;
             }
             const existIdx = this.store.findPresetPageIndex(id);
@@ -1998,7 +1971,7 @@
             const newIdx = this.store.addPresetPage(id);
             this.closeSheet();
             this.switchToPage(newIdx, 'left');
-            this.showToast(`已将纯符号页「${presets[id].name}」添加到标签栏后`);
+            this.showToast(`已添加「${presets[id].name}」`);
           });
         });
       });
@@ -2285,39 +2258,58 @@
       const target = container || this.el.sheetBody;
       target.innerHTML = `
         <div class="help-section">
-          <h4>1. 二维数学公式编辑与高精度计算</h4>
+          <h4>1. 高精度双核引擎与结果显示</h4>
           <ul>
-            <li>内置 <b>BigInt 任意精度引擎</b>（内部 76 位保护精度），杜绝 0.1+0.2 浮点误差，最高支持 <b>80 位有效数字</b>（点击精度胶囊随时切换）。</li>
-            <li>同时支持精确分数、根式化简与特殊角精确值（如 sin(60°) = √3/2）。</li>
-            <li>点击公式任意位置或使用 <span class="kbd">←</span> <span class="kbd">→</span> 移动光标进出分数、指数与根号。</li>
+            <li><b>零浮点误差</b>：基于 BigInt 自研任意精度引擎（内部 76 位保护精度），彻底消除 0.1+0.2 漂移；点击胶囊栏 <b>50位</b> 可在 15 / 30 / 50 / 80 位有效数字间切换。</li>
+            <li><b>精确符号与角度混算</b>：支持分数通分约分、根式化简（如 √72 = 6√2）及特殊角精确三角值（如 sin(60°) = √3/2）。点击 <b>DEG / RAD</b> 切换角度制与弧度制；带显式角度符号 <b>°</b> 的数值（如 sin(30°)）在弧度制下仍自动按角度精确运算。</li>
+            <li><b>结果栏快捷工具</b>：支持 <b>S⇔D</b>（在精确分数/根式与小数主显示间一键切换并记忆偏好）、<b>科学计数</b>、<b>复制结果</b> 以及 <b>代入继续算</b>（方程自动取实根，拉普拉斯/微分方程自动提取右侧解析式）。</li>
           </ul>
         </div>
         <div class="help-section">
-          <h4>2. 智能 AC 清空 &amp; 右下角三角 ◢ 扩展键</h4>
-          <p>算完结果后，键盘右上角 <b>⌫</b> 会自动变身为 <b>AC</b> 方便一键清空开始新题（点击公式栏或光标键立即切回退格）；编辑途中也可随时点击键盘上方右侧的 <b>AC</b> 胶囊一键清空，误清可点 <b>↩</b> 撤回。</p>
-          <p>带右下角小三角的按键（如 <b>□²</b>、<b>√□</b>、<b>□/□</b>、<b>x°</b>），<b>长按</b>或<b>鼠标右键</b>可弹出扩展菜单（如立方、任意次幂、n次方根、带分数）。</p>
+          <h4>2. 二维公式编辑、两步退格与智能 AC</h4>
+          <ul>
+            <li><b>精准移动光标</b>：点击公式任意位置，或使用底部 <b>← / →</b>（实体键盘支持 <b>↑ / ↓</b> 在分子分母及多行间跳转）进出分数、指数、根号与对数底数。</li>
+            <li><b>两步退格法则</b>：对结构化公式（如 5²、1/2、³√8）按第 1 下 <b>⌫</b> 仅清除内容并保留虚线占位框（如 5^□，可直接改算 5³），再按第 2 下才拆除结构，防止误删整个模板。</li>
+            <li><b>长按扩展键 ◢</b>：右下角带小三角的按键（如 <b>□²</b>、<b>√□</b>、<b>□/□</b>、<b>x°</b>），<b>长按</b>（桌面端也可右键）可弹出隐藏扩展菜单（立方、任意次幂、n次方根、带分数、倒数、常用角度）。</li>
+            <li><b>智能 AC 与 50 步撤销</b>：算完结果后键盘右上角 <b>⌫</b> 自动变为 <b>AC</b>；编辑中途也可点右上胶囊 <b>AC</b> 一键清空，误清随时点 <b>↩</b>（或 <span class="kbd">Ctrl+Z</span>）撤回。</li>
+          </ul>
         </div>
         <div class="help-section">
           <h4>3. 方程、不等式、求导、拉普拉斯变换与微分方程</h4>
           <ul>
-            <li><b>方程与不等式</b>：支持一元一次/二次/超越方程、多行方程组、分式不等式与单行连不等式（如 1 &lt; x ≤ 5）。</li>
-            <li><b>拉普拉斯正/逆变换</b>：在「信号与微分」纯符号页点击 <b>ℒ</b> / <b>ℒ⁻¹</b>，支持频率平移、部分分式展开与二阶欠阻尼逆变换。</li>
-            <li><b>常微分方程（ODE &amp; IVP）</b>：输入一/二阶常系数微分方程（如 y''+2y'+5y=0），用 <b>换行</b> 附加 y(0)=1、y'(0)=1 自动求解析特解。</li>
-            <li><b>符号求导与 S⇔D 切换</b>：点击 <b>()'</b> 自动求导化简；结果栏支持 <b>S⇔D</b> 切换精确值/小数主显示与科学计数法。</li>
+            <li><b>一元方程</b>：直接输入含 <b>=</b> 的方程（如 x²−2x−1=0 输出精确根式 1±√2，x²+1=0 输出共轭复根 ±i，eˣ=10 高精度数值求根）。</li>
+            <li><b>方程组与不等式</b>：点底部 <b>换行</b>（或 <span class="kbd">Shift+Enter</span>）输入多行线性方程组或不等式组自动求精确解/交集；单行也支持连不等式（如 1 &lt; x ≤ 5）与分式/根号/对数定义域不等式。</li>
+            <li><b>符号求导</b>：在「更多」或「高数微积分」页点 <b>()'</b> 自动求导并化简（支持链式、乘积与商法则）。</li>
+            <li><b>拉普拉斯变换 ℒ / ℒ⁻¹</b>：支持多项式、指数、三角函数、频率平移与频域微分正变换（如 ℒ(e⁻²ᵗ·sin(3t))），以及有理分式部分分式展开逆变换（含重实极点、二阶欠阻尼共轭极点与三阶混合极点）。</li>
+            <li><b>常微分方程（ODE &amp; IVP）</b>：输入一/二阶常系数微分方程（如 y''+2y'+5y=0），用 <b>换行</b> 附加 y(0)=1、y'(0)=1 即可求精确解析特解并展示分步过程。点击公式栏下方的 <b>举个例子</b> 可一键体验全部题型。</li>
           </ul>
         </div>
         <div class="help-section">
-          <h4>4. 纯符号扩展页与模块化自定义</h4>
+          <h4>4. 纯符号扩展页与模块化键盘自定义</h4>
           <ul>
-            <li>点击「数字 / 更多」标签栏末尾的 <b>＋</b> 可一键追加 30 格纯符号专业页（信号与微分、高数微积分、方程与不等式、概率与数论、工程计算）或新建空白页。</li>
-            <li>点击 <b>🧩 自定义</b> 进入编辑模式：拖拽按键换位、点击槽位替换模块，点 <b>⊞ 填数字键盘</b> 可为任意页一键混装数字键盘。</li>
-            <li><b>自定义分页管理（防误触）</b>：点击已选中的自定义标签可直接改名；<b>长按自定义标签并拖动</b>可左右排序，拖入顶部红色删除区松手即删除（支持 4 秒内一键撤销）。</li>
-            <li>点击 <b>导出 / 导入</b> 支持保存 JSON 文件（显示具体保存路径）、直接系统分享给微信/备忘录，以及复制/粘贴文本跨设备迁移布局。</li>
+            <li><b>进入自定义模式</b>：点击胶囊栏 <b>🧩 自定义</b>（完成后点 <b>✓ 完成</b> 退出）。首页 12 格数字核心保持稳定锚点，其余全部按键均可自由改造。</li>
+            <li><b>添加纯符号扩展页</b>：在自定义模式下，点编辑栏 <b>+ 新页</b>（或直接点预设条中的 <b>+ 信号与微分</b>、<b>+ 高数微积分</b>、<b>+ 方程与不等式</b>、<b>+ 概率与数论</b>、<b>+ 工程计算</b>），即可将 30 格纯符号专页追加到「数字 / 更多」后面，不会覆盖原有经典键盘。</li>
+            <li><b>自由混装数字键盘</b>：如果想在某个纯符号页或空白页里加入数字键盘，切换到该页后点编辑栏的 <b>⊞ 填数字键盘</b> 即可一键铺入数字与四则运算；再点 <b>⊘ 移除数字</b> 可恢复为纯符号画布。</li>
+            <li><b>调整与替换按键</b>：按住任意非数字键<b>拖拽</b>到目标槽位即可互换；<b>单击</b>任意非数字槽位可打开 65+ 内置模块库替换，或切到「自定义宏」创建/删除专属快捷公式按钮（如一键输入 b²−4ac）。</li>
           </ul>
         </div>
         <div class="help-section">
-          <h4>5. 实体键盘快捷键与剪贴板</h4>
-          <p>支持直接键入与 <span class="kbd">Ctrl+V</span> 粘贴公式；<span class="kbd">Enter</span> 计算，<span class="kbd">Shift+Enter</span> 换行，<span class="kbd">Esc</span> 清空，<span class="kbd">Ctrl+Z</span> / <span class="kbd">Ctrl+Y</span> 撤销/重做，<span class="kbd">↑</span> <span class="kbd">↓</span> 在分子分母与多行间跳转，<span class="kbd">^</span> 插入指数。</p>
+          <h4>5. 自定义分页改名、排序、防误触删除与备份</h4>
+          <ul>
+            <li><b>原地改名</b>：在自定义模式下，<b>再次点击当前已选中的自定义分页标签</b>（桌面端也支持双击），即可直接在标签上输入新名称，按回车或点空白处保存。</li>
+            <li><b>长按拖拽排序</b>：在自定义模式下，<b>长按自定义分页标签约 0.25 秒</b>（桌面端直接鼠标拖动），左右拖动到其他自定义标签位置松手即可调整顺序。</li>
+            <li><b>拖拽删除（防误触）</b>：长按拖动自定义分页标签时，上方编辑栏会自动浮现醒目的红色 <b>🗑 拖到此处删除该分页</b> 区域，将标签拖入红色区域松手才会删除；删除后顶部会弹出 <b>4.5 秒「撤销」按钮</b>，误删可一键完整恢复。</li>
+            <li><b>导出与跨设备迁移</b>：点 <b>导出</b> 可选：① <b>保存为 JSON 文件</b>（Android 保存后会自动展示具体目录与文件名）；② <b>直接分享配置</b>（调用系统分享发给微信/QQ/备忘录）；③ <b>复制配置文本</b>。点 <b>导入</b> 支持从本地 JSON 文件或直接粘贴配置文本一键还原。</li>
+          </ul>
+        </div>
+        <div class="help-section">
+          <h4>6. 实体键盘快捷键速查</h4>
+          <ul>
+            <li><span class="kbd">Enter</span> 计算结果 &nbsp;·&nbsp; <span class="kbd">Shift+Enter</span> 换行输入方程组/初值条件</li>
+            <li><span class="kbd">Esc</span> 全部清空（AC） &nbsp;·&nbsp; <span class="kbd">Ctrl+Z</span> / <span class="kbd">Ctrl+Y</span> 撤销 / 重做</li>
+            <li><span class="kbd">Ctrl+V</span> 直接粘贴单行或多行数学公式 &nbsp;·&nbsp; <span class="kbd">^</span> 插入指数</li>
+            <li><span class="kbd">←</span> <span class="kbd">→</span> 左右移动光标 &nbsp;·&nbsp; <span class="kbd">↑</span> <span class="kbd">↓</span> 在分子分母及多行间上下跳转</li>
+          </ul>
         </div>
       `;
     }
