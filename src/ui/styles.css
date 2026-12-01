@@ -715,8 +715,10 @@ html, body {
   font-weight: 600;
   color: var(--text-primary);
   line-height: 1.45;
+  padding: 2px 0;
   word-break: break-all;
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .res-decimal {
@@ -823,6 +825,32 @@ html, body {
   background: var(--accent);
   color: #ffffff;
   box-shadow: 0 3px 10px rgba(54, 157, 244, 0.35);
+}
+
+/* Undo pill (smoothly expands when undo history is available) */
+.pill-btn.undo-pill-btn {
+  background: var(--pill-bg);
+  color: var(--text-secondary);
+  max-width: 0;
+  padding: 0;
+  margin-left: -6px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform: scale(0.82);
+  transition: max-width 0.28s var(--ease-out), padding 0.28s var(--ease-out), margin-left 0.28s var(--ease-out), opacity 0.22s, transform 0.28s var(--spring), background 0.18s, color 0.18s;
+}
+.pill-btn.undo-pill-btn.visible {
+  max-width: 34px;
+  padding: 0 8px;
+  margin-left: 0;
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+.pill-btn.undo-pill-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 /* Fixed thumb-zone AC pill (right above ⌫, smoothly expands when content exists) */
@@ -1434,6 +1462,7 @@ html, body {
   gap: 8px;
 }
 .picker-item {
+  position: relative;
   border: 1px solid var(--border-subtle);
   background: var(--surface-alt);
   color: var(--text-primary);
@@ -1448,6 +1477,26 @@ html, body {
   transition: all 0.18s var(--spring);
 }
 .picker-item:hover { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-2px); }
+.picker-item-del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.14);
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  font-weight: 700;
+  transition: background 0.16s, color 0.16s, transform 0.16s;
+}
+.picker-item-del:hover {
+  background: var(--danger);
+  color: #ffffff;
+  transform: scale(1.1);
+}
 .picker-glyph { font-size: 18px; min-height: 24px; display: flex; align-items: center; justify-content: center; }
 .picker-name { font-size: 10.5px; color: var(--text-secondary); text-align: center; line-height: 1.2; }
 

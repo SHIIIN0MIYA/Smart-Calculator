@@ -699,6 +699,98 @@
   // =========================================================================
   // 4. HIGH-PRECISION NUMERIC & EXACT EVALUATOR
   // =========================================================================
+  const TRIG_FNS = new Set(['sin', 'cos', 'tan', 'cot']);
+
+  // Check whether an angle expression contains any explicit degree node (°)
+  function hasExplicitDeg(node) {
+    if (!node) return false;
+    if (node.type === 'deg') return true;
+    if (node.type === 'neg') return hasExplicitDeg(node.arg);
+    if (node.type === 'bin') return hasExplicitDeg(node.left) || hasExplicitDeg(node.right);
+    if (node.type === 'call') {
+      if (TRIG_FNS.has(node.name)) return false;
+      return node.args.some(hasExplicitDeg);
+    }
+    return false;
+  }
+
+  // Extract a pure degree numeric AST if the expression is built from ° quantities
+  // (e.g., 30° + 30° -> 30 + 30, 2 * 30° -> 2 * 30, -45° -> -45)
+  function extractPureDegNode(node) {
+    if (!node) return null;
+    if (node.type === 'deg') {
+      return hasExplicitDeg(node.arg) ? null : node.arg;
+    }
+    if (node.type === 'neg') {
+      const inner = extractPureDegNode(node.arg);
+      return inner ? { type: 'neg', arg: inner } : null;
+    }
+    if (node.type === 'bin') {
+      if (node.op === '+' || node.op === '-') {
+        const l = extractPureDegNode(node.left);
+        const r = extractPureDegNode(node.right);
+        return (l && r) ? { type: 'bin', op: node.op, left: l, right: r } : null;
+      }
+      if (node.op === '*') {
+        const l = extractPureDegNode(node.left);
+        if (l && !hasExplicitDeg(node.right)) return { type: 'bin', op: '*', left: l, right: node.right };
+        const r = extractPureDegNode(node.right);
+        if (r && !hasExplicitDeg(node.left)) return { type: 'bin', op: '*', left: node.left, right: r };
+        return null;
+      }
+      if (node.op === '/') {
+        const l = extractPureDegNode(node.left);
+        if (l && !hasExplicitDeg(node.right)) return { type: 'bin', op: '/', left: l, right: node.right };
+        return null;
+      }
+    }
+    return null;
+  }
+
+  // Extract exact rational multiple of π (e.g. π/6 -> Rational(1, 6), 2π/3 -> Rational(2, 3), 0 -> 0)
+  function extractPiMultiple(node, opts = {}) {
+    if (!node) return null;
+    if (node.type === 'const' && node.name === 'π') return Rational.ONE;
+    if (node.type === 'num') {
+      const r = Rational.from(node.value);
+      return (r && r.isZero()) ? Rational.ZERO : null;
+    }
+    if (node.type === 'neg') {
+      const m = extractPiMultiple(node.arg, opts);
+      return m ? m.neg() : null;
+    }
+    if (node.type === 'bin') {
+      if (node.op === '+' || node.op === '-') {
+        const l = extractPiMultiple(node.left, opts);
+        const r = extractPiMultiple(node.right, opts);
+        if (!l || !r) return null;
+        return node.op === '+' ? l.add(r) : l.sub(r);
+      }
+      if (node.op === '*') {
+        const lp = extractPiMultiple(node.left, opts);
+        if (lp) {
+          const rr = evalExactRational(node.right, opts);
+          return rr ? lp.mul(rr) : null;
+        }
+        const rp = extractPiMultiple(node.right, opts);
+        if (rp) {
+          const lr = evalExactRational(node.left, opts);
+          return lr ? rp.mul(lr) : null;
+        }
+        return null;
+      }
+      if (node.op === '/') {
+        const lp = extractPiMultiple(node.left, opts);
+        if (lp) {
+          const rr = evalExactRational(node.right, opts);
+          return (rr && !rr.isZero()) ? lp.div(rr) : null;
+        }
+        return null;
+      }
+    }
+    return null;
+  }
+
   function evalBigDec(node, env = {}, opts = {}) {
     const prec = opts.prec || BigDec.DEFAULT_PREC;
     const angleMode = opts.angleMode || 'DEG';
@@ -707,9 +799,9 @@
       case 'num':
         return BigDec.from(node.value);
       case 'const':
-        if (node.name === 'π') return BigDec.PI(prec);
-        if (node.name === 'e') return BigDec.E(prec);
-        if (node.name === 'φ') return BigDec.ONE.add(BigDec.from(5).sqrt(prec), prec).mul(BigDec.HALF, prec);
+        if (node.name === 'π') return BigDec.PI(prec + 10);
+        if (node.name === 'e') return BigDec.E(prec + 8);
+        if (node.name === 'φ') return BigDec.ONE.add(BigDec.from(5).sqrt(prec + 8), prec + 8).mul(BigDec.HALF, prec);
         throw new Error('未知常数: ' + node.name);
       case 'var':
         if (env[node.name] !== undefined) return BigDec.from(env[node.name]);
@@ -717,9 +809,9 @@
       case 'neg':
         return evalBigDec(node.arg, env, opts).neg();
       case 'deg': {
-        // Outside trig, x° evaluates to x * pi / 180 if RAD, or x if standalone
+        // Converts x° to radians (x * pi / 180)
         const v = evalBigDec(node.arg, env, opts);
-        return v.mul(BigDec.PI(prec + 8), prec + 8).div(BigDec.from(180), prec);
+        return v.mul(BigDec.PI(prec + 10), prec + 10).div(BigDec.from(180), prec);
       }
       case 'deriv': {
         const expanded = expandDerivs(node);
@@ -737,12 +829,17 @@
       }
       case 'call': {
         const fn = node.name;
-        if (fn === 'sin' || fn === 'cos' || fn === 'tan' || fn === 'cot') {
+        if (TRIG_FNS.has(fn)) {
           const argNode = node.args[0];
-          const isExplicitDeg = argNode.type === 'deg';
-          if (isExplicitDeg) {
-            const degVal = evalBigDec(argNode.arg, env, opts);
+          const pureDeg = extractPureDegNode(argNode);
+          if (pureDeg) {
+            const degVal = evalBigDec(pureDeg, env, opts);
             return BigDec[fn + 'Deg'](degVal, prec);
+          }
+          // If arg contains mixed explicit ° (e.g. 30° + π/6), deg nodes already converted to radians
+          if (hasExplicitDeg(argNode)) {
+            const radVal = evalBigDec(argNode, env, opts);
+            return BigDec[fn](radVal, prec);
           }
           const v = evalBigDec(argNode, env, opts);
           if (angleMode === 'DEG') return BigDec[fn + 'Deg'](v, prec);
@@ -837,11 +934,20 @@
             if (!v || !v.isInt() || v.isNeg() || v.n > 100n) return null;
             return new Rational(BigDec.factorial(v.n).toBigInt(), 1n);
           }
-          if (node.name === 'sin' || node.name === 'cos' || node.name === 'tan' || node.name === 'cot') {
+          if (TRIG_FNS.has(node.name)) {
             const argNode = node.args[0];
-            const useDeg = argNode.type === 'deg' || (opts.angleMode === 'DEG');
-            if (!useDeg) return null;
-            const degVal = evalExactRational(argNode.type === 'deg' ? argNode.arg : argNode, opts);
+            const pureDeg = extractPureDegNode(argNode);
+            let degVal = null;
+            if (pureDeg) {
+              degVal = evalExactRational(pureDeg, opts);
+            } else if (!hasExplicitDeg(argNode)) {
+              if (opts.angleMode === 'DEG') {
+                degVal = evalExactRational(argNode, opts);
+              } else {
+                const piMult = extractPiMultiple(argNode, opts);
+                if (piMult) degVal = piMult.mul(new Rational(180n));
+              }
+            }
             if (!degVal || !degVal.isInt()) return null;
             const ex = Rational.exactTrigDeg(node.name, degVal);
             if (ex && !ex.text.includes('√')) return Rational.from(ex.text);
@@ -857,10 +963,13 @@
 
   // Try to get a nice exact symbolic form for single trig or sqrt expressions
   function tryExactSymbolicForm(node, opts = {}) {
-    // 1. Exact rational
+    // 1. Exact rational (skip integers and overly huge numerator/denominator fractions like 10^-100)
     const rat = evalExactRational(node, opts);
     if (rat) {
       if (rat.isInt()) return null; // integer already exact in decimal
+      const nDigits = (rat.n < 0n ? -rat.n : rat.n).toString().length;
+      const dDigits = rat.d.toString().length;
+      if (nDigits > 12 || dDigits > 12) return null;
       return { text: rat.toString(), html: rat.toHtml() };
     }
     // 2. Exact sqrt of rational
@@ -871,16 +980,24 @@
         if (sr) return { text: sr.text, html: sr.html };
       }
     }
-    // 3. Exact special angle trig
-    if (node.type === 'call' && ['sin', 'cos', 'tan', 'cot'].includes(node.name)) {
+    // 3. Exact special angle trig (supports pure degree expressions like 30°+30° and radian π multiples like π/3)
+    if (node.type === 'call' && TRIG_FNS.has(node.name)) {
       const argNode = node.args[0];
-      const useDeg = argNode.type === 'deg' || (opts.angleMode === 'DEG');
-      if (useDeg) {
-        const degVal = evalExactRational(argNode.type === 'deg' ? argNode.arg : argNode, opts);
-        if (degVal && degVal.isInt()) {
-          const ex = Rational.exactTrigDeg(node.name, degVal);
-          if (ex) return ex;
+      const pureDeg = extractPureDegNode(argNode);
+      let degVal = null;
+      if (pureDeg) {
+        degVal = evalExactRational(pureDeg, opts);
+      } else if (!hasExplicitDeg(argNode)) {
+        if (opts.angleMode === 'DEG') {
+          degVal = evalExactRational(argNode, opts);
+        } else {
+          const piMult = extractPiMultiple(argNode, opts);
+          if (piMult) degVal = piMult.mul(new Rational(180n));
         }
+      }
+      if (degVal && degVal.isInt()) {
+        const ex = Rational.exactTrigDeg(node.name, degVal);
+        if (ex) return ex;
       }
     }
     return null;
@@ -1328,8 +1445,11 @@
       };
     }
 
+    const toSubscript = (num) => String(num).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[Number(d)]);
     const exactLines = roots.map((r, idx) =>
-      roots.length === 1 ? `${v} ≈ ${r.format(Math.min(dispDigits, 16))}` : `${v}₁₂₃₄₅₆₇₈₉`[idx] ? `${v}${'₁₂₃₄₅₆₇₈₉'[idx]} ≈ ${r.format(Math.min(dispDigits, 16))}` : `${v}_${idx + 1} ≈ ${r.format(Math.min(dispDigits, 16))}`
+      roots.length === 1
+        ? `${v} ≈ ${r.format(Math.min(dispDigits, 16))}`
+        : `${v}${toSubscript(idx + 1)} ≈ ${r.format(Math.min(dispDigits, 16))}`
     );
     const htmlLines = roots.map((r, idx) =>
       roots.length === 1 ? `<i>${v}</i> ≈ ${r.format(Math.min(dispDigits, 16))}` : `<i>${v}</i><sub>${idx + 1}</sub> ≈ ${r.format(Math.min(dispDigits, 16))}`
@@ -1454,6 +1574,43 @@
   // =========================================================================
   // 8. INEQUALITY & SYSTEM OF INEQUALITIES SOLVER
   // =========================================================================
+  // Collect denominator poles (strictly excluded) and domain boundaries (log/sqrt zeros)
+  function collectDiscontinuities(node, v, opts = {}, out = []) {
+    if (!node) return out;
+    const addZeros = (exprNode, isPole) => {
+      if (!getVars(exprNode).has(v)) return;
+      try {
+        const eq = solveSingleEquation(exprNode, N(0), opts);
+        for (const r of (eq.roots || [])) {
+          if (r.real) {
+            out.push({
+              dec: r.real,
+              label: r.exact && !r.exact.includes('±') ? r.exact : r.decimal,
+              isPole
+            });
+          }
+        }
+      } catch (_) {}
+    };
+
+    if (node.type === 'bin') {
+      if (node.op === '/') addZeros(node.right, true);
+      collectDiscontinuities(node.left, v, opts, out);
+      collectDiscontinuities(node.right, v, opts, out);
+    } else if (node.type === 'neg' || node.type === 'deg') {
+      collectDiscontinuities(node.arg, v, opts, out);
+    } else if (node.type === 'call') {
+      if (node.name === 'ln' || node.name === 'lg' || node.name === 'log') {
+        const arg = node.args[node.args.length - 1];
+        addZeros(arg, true);
+      } else if (node.name === 'sqrt') {
+        addZeros(node.args[0], false);
+      }
+      for (const a of node.args) collectDiscontinuities(a, v, opts, out);
+    }
+    return out;
+  }
+
   function solveSingleInequality(lhsNode, rel, rhsNode, opts = {}) {
     const dispDigits = opts.displayDigits || 50;
     const diffNode = simplifyAST(Bin('-', lhsNode, rhsNode));
@@ -1471,6 +1628,7 @@
       const sym = rel.replace('>=', '≥').replace('<=', '≤');
       return {
         kind: 'boolean',
+        ok,
         exactText: ok ? '不等式成立 (True)' : '不等式不成立 (False)',
         exactHtml: ok ? '<span class="res-true">不等式成立 (True)</span>' : '<span class="res-false">不等式不成立 (False)</span>',
         decimalText: `左侧 = ${lv.format(dispDigits)}\n右侧 = ${rv.format(dispDigits)}\n差值 = ${lv.sub(rv).format(dispDigits)}`,
@@ -1485,55 +1643,120 @@
     const wantPos = rel === '>' || rel === '>=';
     const eqRes = solveSingleEquation(lhsNode, rhsNode, opts);
 
-    // Build sorted critical points from real roots
+    // Combine real roots with poles & domain boundaries
     const crits = (eqRes.roots || [])
       .filter(r => r.real)
-      .map(r => ({ dec: r.real, label: r.exact && !r.exact.includes('±') ? r.exact : r.decimal }))
-      .sort((a, b) => a.dec.cmp(b.dec));
+      .map(r => ({ dec: r.real, label: r.exact && !r.exact.includes('±') ? r.exact : r.decimal, isPole: false }));
+    const disconts = collectDiscontinuities(diffNode, v, opts);
+    crits.push(...disconts);
+    crits.sort((a, b) => a.dec.cmp(b.dec));
 
-    // Deduplicate crits
+    // Deduplicate critical points (pole status takes priority over root)
     const uniqCrits = [];
     for (const c of crits) {
-      if (!uniqCrits.length || uniqCrits[uniqCrits.length - 1].dec.sub(c.dec).abs().mag() > -12) {
-        uniqCrits.push(c);
+      const last = uniqCrits[uniqCrits.length - 1];
+      if (!last || last.dec.sub(c.dec).abs().mag() > -10) {
+        uniqCrits.push({ ...c });
+      } else if (c.isPole) {
+        last.isPole = true;
       }
     }
 
-    // Test sign on each interval: (-inf, c0), (c0, c1), ..., (ck, +inf)
-    const testPoints = [];
-    if (uniqCrits.length === 0) {
-      testPoints.push(BigDec.ZERO);
-    } else {
-      testPoints.push(uniqCrits[0].dec.sub(BigDec.ONE));
-      for (let i = 0; i < uniqCrits.length - 1; i++) {
-        testPoints.push(uniqCrits[i].dec.add(uniqCrits[i + 1].dec).mul(BigDec.HALF));
+    const safeEval = (xDec) => {
+      try {
+        return evalBigDec(diffNode, { [v]: xDec }, opts);
+      } catch (_) {
+        return null;
       }
-      testPoints.push(uniqCrits[uniqCrits.length - 1].dec.add(BigDec.ONE));
-    }
+    };
+
+    const pointSatisfies = (c) => {
+      if (strict || c.isPole) return false;
+      const val = safeEval(c.dec);
+      if (val === null) return false;
+      if (val.isZero() || val.abs().mag() < -18) return true;
+      return wantPos ? val.isPos() : val.isNeg();
+    };
+
+    // Build candidate test points for each open interval (-inf, c0), (c0, c1), ..., (ck, +inf)
+    const evalIntervalHolds = (idx) => {
+      let candidates;
+      if (uniqCrits.length === 0) {
+        candidates = [BigDec.ONE, BigDec.NEG_ONE, BigDec.from(2), BigDec.ZERO];
+      } else if (idx === 0) {
+        const c0 = uniqCrits[0].dec;
+        candidates = [c0.sub(BigDec.ONE), c0.sub(BigDec.HALF), c0.sub(BigDec.from(10))];
+      } else if (idx === uniqCrits.length) {
+        const cLast = uniqCrits[uniqCrits.length - 1].dec;
+        candidates = [cLast.add(BigDec.ONE), cLast.add(BigDec.HALF), cLast.add(BigDec.from(10))];
+      } else {
+        const a = uniqCrits[idx - 1].dec;
+        const b = uniqCrits[idx].dec;
+        candidates = [a.add(b).mul(BigDec.HALF)];
+      }
+      for (const pt of candidates) {
+        const val = safeEval(pt);
+        if (val !== null) {
+          return wantPos ? val.isPos() : val.isNeg();
+        }
+      }
+      return false;
+    };
 
     const intervals = []; // { lo: -Inf|Crit, hi: +Inf|Crit, loClosed, hiClosed }
-    for (let i = 0; i < testPoints.length; i++) {
-      const val = evalBigDec(diffNode, { [v]: testPoints[i] }, opts);
-      const holds = wantPos ? val.isPos() : val.isNeg();
-      if (holds) {
+    const numIntervals = uniqCrits.length + 1;
+    for (let i = 0; i < numIntervals; i++) {
+      if (evalIntervalHolds(i)) {
         const lo = i === 0 ? null : uniqCrits[i - 1];
         const hi = i === uniqCrits.length ? null : uniqCrits[i];
-        intervals.push({ lo, hi, loClosed: !strict && !!lo, hiClosed: !strict && !!hi });
+        intervals.push({
+          lo,
+          hi,
+          loClosed: !!lo && pointSatisfies(lo),
+          hiClosed: !!hi && pointSatisfies(hi)
+        });
       }
     }
 
-    // Merge touching closed intervals if non-strict
-    if (!strict && intervals.length > 1) {
+    // Merge touching intervals across a closed boundary point (never merge across poles!)
+    if (intervals.length > 1) {
       for (let i = intervals.length - 1; i > 0; i--) {
-        if (intervals[i - 1].hi && intervals[i].lo && intervals[i - 1].hi.dec.eq(intervals[i].lo.dec)) {
-          intervals[i - 1].hi = intervals[i].hi;
-          intervals[i - 1].hiClosed = intervals[i].hiClosed;
+        const prev = intervals[i - 1];
+        const cur = intervals[i];
+        if (prev.hi && cur.lo && prev.hi.dec.eq(cur.lo.dec) && prev.hiClosed && cur.loClosed) {
+          prev.hi = cur.hi;
+          prev.hiClosed = cur.hiClosed;
           intervals.splice(i, 1);
         }
       }
     }
 
-    return formatIntervalsResult(v, intervals, eqRes.steps);
+    // Add isolated equality points for non-strict inequalities (e.g. x² <= 0 -> x = 0)
+    if (!strict) {
+      for (const c of uniqCrits) {
+        if (!pointSatisfies(c)) continue;
+        const alreadyCovered = intervals.some(iv => {
+          const aboveLo = !iv.lo || (iv.loClosed ? c.dec.gte(iv.lo.dec) : c.dec.gt(iv.lo.dec));
+          const belowHi = !iv.hi || (iv.hiClosed ? c.dec.lte(iv.hi.dec) : c.dec.lt(iv.hi.dec));
+          return aboveLo && belowHi;
+        });
+        if (!alreadyCovered) {
+          intervals.push({ lo: c, hi: c, loClosed: true, hiClosed: true });
+        }
+      }
+      intervals.sort((a, b) => {
+        if (!a.lo && !b.lo) return 0;
+        if (!a.lo) return -1;
+        if (!b.lo) return 1;
+        return a.lo.dec.cmp(b.lo.dec);
+      });
+    }
+
+    const extraSteps = disconts.some(d => d.isPole)
+      ? [...eqRes.steps, `考虑分母/定义域限制，排除间断点：${disconts.filter(d => d.isPole).map(d => `${v} ≠ ${d.label}`).join(', ')}`]
+      : eqRes.steps;
+
+    return formatIntervalsResult(v, intervals, extraSteps);
   }
 
   function formatIntervalsResult(v, intervals, baseSteps = []) {
@@ -1566,6 +1789,14 @@
     for (const iv of intervals) {
       const loS = iv.lo ? iv.lo.label : '-∞';
       const hiS = iv.hi ? iv.hi.label : '+∞';
+
+      if (iv.lo && iv.hi && iv.lo.dec.eq(iv.hi.dec) && iv.loClosed && iv.hiClosed) {
+        intvText.push(`{${loS}}`);
+        ineqText.push(`${v} = ${loS}`);
+        ineqHtml.push(`<i>${v}</i> = ${loS}`);
+        continue;
+      }
+
       intvText.push(`${iv.loClosed ? '[' : '('}${loS}, ${hiS}${iv.hiClosed ? ']' : ')'}`);
 
       if (!iv.lo && iv.hi) {
@@ -1634,12 +1865,38 @@
   // =========================================================================
   // 9. TOP-LEVEL SOLVE / EVALUATE ENTRY POINT
   // =========================================================================
-  function splitRelation(line) {
+  // Find all top-level comparison operators (>=, <=, =, >, <) outside parentheses
+  function splitAllRelations(line) {
     const s = normalizeInput(line);
-    // Find top-level >=, <=, =, >, <
-    const m = s.match(/^(.*?)(>=|<=|=|>|<)(.*)$/);
-    if (!m) return null;
-    return { lhs: m[1].trim(), rel: m[2], rhs: m[3].trim() };
+    const ops = [];
+    let depth = 0;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if ('([{'.includes(ch)) { depth++; continue; }
+      if (')]}'.includes(ch)) { depth = Math.max(0, depth - 1); continue; }
+      if (depth > 0) continue;
+      if ((ch === '>' || ch === '<') && s[i + 1] === '=') {
+        ops.push({ rel: ch + '=', start: i, end: i + 2 });
+        i++;
+      } else if (ch === '=' || ch === '>' || ch === '<') {
+        ops.push({ rel: ch, start: i, end: i + 1 });
+      }
+    }
+    if (ops.length === 0) return null;
+    const parts = [];
+    let prev = 0;
+    for (const op of ops) {
+      parts.push(s.slice(prev, op.start).trim());
+      prev = op.end;
+    }
+    parts.push(s.slice(prev).trim());
+    return { parts, rels: ops.map(o => o.rel) };
+  }
+
+  function splitRelation(line) {
+    const all = splitAllRelations(line);
+    if (!all || all.rels.length !== 1) return null;
+    return { lhs: all.parts[0], rel: all.rels[0], rhs: all.parts[1] };
   }
 
   function calculate(rawInput, opts = {}) {
@@ -1684,15 +1941,45 @@
       };
     }
 
-    // Case B: Single line with relation (=, >, <, >=, <=)
-    const relSplit = splitRelation(lines[0]);
-    if (relSplit) {
-      const lhsNode = expandDerivs(parseExpression(relSplit.lhs));
-      const rhsNode = expandDerivs(parseExpression(relSplit.rhs));
-      if (relSplit.rel === '=') {
-        return solveSingleEquation(lhsNode, rhsNode, evalOpts);
+    // Case B: Single line with relation(s) (=, >, <, >=, <=, or chained inequality like 1 < x ≤ 5)
+    const allRels = splitAllRelations(lines[0]);
+    if (allRels) {
+      if (allRels.rels.length === 1) {
+        const lhsNode = expandDerivs(parseExpression(allRels.parts[0]));
+        const rhsNode = expandDerivs(parseExpression(allRels.parts[1]));
+        if (allRels.rels[0] === '=') {
+          return solveSingleEquation(lhsNode, rhsNode, evalOpts);
+        }
+        return solveSingleInequality(lhsNode, allRels.rels[0], rhsNode, evalOpts);
       }
-      return solveSingleInequality(lhsNode, relSplit.rel, rhsNode, evalOpts);
+      if (allRels.rels.length === 2 && allRels.rels.every(r => ['>', '<', '>=', '<='].includes(r))) {
+        const p0 = expandDerivs(parseExpression(allRels.parts[0]));
+        const p1 = expandDerivs(parseExpression(allRels.parts[1]));
+        const p2 = expandDerivs(parseExpression(allRels.parts[2]));
+        const r1 = solveSingleInequality(p0, allRels.rels[0], p1, evalOpts);
+        const r2 = solveSingleInequality(p1, allRels.rels[1], p2, evalOpts);
+        const steps = [`拆分连不等式 (1)：${r1.exactText}`, `拆分连不等式 (2)：${r2.exactText}`];
+        if (r1.kind === 'boolean' && r2.kind === 'boolean') {
+          const ok = r1.ok && r2.ok;
+          return {
+            kind: 'boolean',
+            exactText: ok ? '连不等式成立 (True)' : '连不等式不成立 (False)',
+            exactHtml: ok ? '<span class="res-true">连不等式成立 (True)</span>' : '<span class="res-false">连不等式不成立 (False)</span>',
+            decimalText: `${r1.exactText}\n${r2.exactText}`,
+            steps
+          };
+        }
+        const varNames = new Set([r1.varName, r2.varName].filter(Boolean));
+        if (varNames.size !== 1) throw new Error('连不等式目前支持单变量表达式');
+        const v = [...varNames][0];
+        if ((r1.kind === 'boolean' && !r1.ok) || (r2.kind === 'boolean' && !r2.ok)) {
+          return formatIntervalsResult(v, [], steps);
+        }
+        const iv1 = r1.kind === 'boolean' ? [{ lo: null, hi: null, loClosed: false, hiClosed: false }] : r1.intervals;
+        const iv2 = r2.kind === 'boolean' ? [{ lo: null, hi: null, loClosed: false, hiClosed: false }] : r2.intervals;
+        return formatIntervalsResult(v, intersectIntervalLists(iv1, iv2), steps);
+      }
+      throw new Error('暂不支持包含多个等号或超过两个比较符的表达式');
     }
 
     // Case C: Single expression (symbolic derivative, polynomial simplification, or high-precision numeric evaluation)

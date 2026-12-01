@@ -183,4 +183,59 @@ test('Polynomial expansion (x+1)^2 + 2x -> x^2 + 4x + 1', () => {
   assert.strictEqual(r.exactText, 'x^2 + 4x + 1');
 });
 
+// 8. P0 Regression Tests (Angle arithmetic, Radian exact zeros, Inequality poles/singletons/chains, Subscripts, Huge denominator)
+test('sin(30° + 30°) in DEG and RAD mode equals √3/2 without double conversion', () => {
+  const rDeg = CAS.calculate('sin(30° + 30°)', { angleMode: 'DEG' });
+  const rRad = CAS.calculate('sin(30° + 30°)', { angleMode: 'RAD' });
+  assert.strictEqual(rDeg.exactText, '√3/2');
+  assert.strictEqual(rRad.exactText, '√3/2');
+  assert.ok(rDeg.decimalText.startsWith('0.86602540378443864676'));
+});
+
+test('sin(30° + π/6) mixed deg/rad evaluates accurately without double conversion', () => {
+  const r = CAS.calculate('sin(30° + π/6)', { angleMode: 'DEG' });
+  assert.ok(r.decimalText.startsWith('0.86602540378443864676'));
+});
+
+test('Radian exact trig: sin(π) = 0, cos(π/2) = 0, sin(π/3) = √3/2, tiny sin(1e-30) preserved', () => {
+  assert.strictEqual(CAS.calculate('sin(π)', { angleMode: 'RAD' }).decimalText, '0');
+  assert.strictEqual(CAS.calculate('cos(π/2)', { angleMode: 'RAD' }).decimalText, '0');
+  assert.strictEqual(CAS.calculate('sin(π/3)', { angleMode: 'RAD' }).exactText, '√3/2');
+  const tiny = CAS.calculate('sin(10^(-30))', { angleMode: 'RAD' });
+  assert.strictEqual(tiny.decimalText, '1 × 10^-30');
+});
+
+test('Non-strict inequality isolated equality roots: x^2 <= 0 -> x = 0, x^2 - 2x + 1 <= 0 -> x = 1', () => {
+  const r1 = CAS.calculate('x^2 ≤ 0');
+  assert.strictEqual(r1.exactText, 'x = 0');
+  assert.ok(r1.decimalText.includes('{0}'));
+  const r2 = CAS.calculate('x^2 - 2x + 1 <= 0');
+  assert.strictEqual(r2.exactText, 'x = 1');
+});
+
+test('Rational & domain inequalities: (x-1)/(x+1) > 0, (x-1)/(x+1) >= 0, 1/x > 0, ln(x) > 0, sqrt(x) >= 0', () => {
+  assert.strictEqual(CAS.calculate('(x-1)/(x+1) > 0').exactText, 'x < -1 或 x > 1');
+  assert.strictEqual(CAS.calculate('(x-1)/(x+1) >= 0').exactText, 'x < -1 或 x ≥ 1');
+  assert.strictEqual(CAS.calculate('1/x > 0').exactText, 'x > 0');
+  assert.strictEqual(CAS.calculate('ln(x) > 0').exactText, 'x > 1');
+  assert.strictEqual(CAS.calculate('sqrt(x) >= 0').exactText, 'x ≥ 0');
+});
+
+test('Chained inequality: 1 < x < 5 and 1 <= 2x + 1 <= 5', () => {
+  assert.strictEqual(CAS.calculate('1 < x < 5').exactText, '1 < x < 5');
+  assert.strictEqual(CAS.calculate('1 <= 2x + 1 <= 5').exactText, '0 ≤ x ≤ 2');
+  assert.strictEqual(CAS.calculate('5 < x < 1').exactText, '无解 (∅)');
+});
+
+test('Multi-root subscript formatting for >= 10 roots has no "undefined"', () => {
+  const r = CAS.calculate('sin(x) = 0');
+  assert.ok(!r.exactText.includes('undefined'), 'Should not contain undefined: ' + r.exactText);
+  assert.ok(r.exactText.includes('x₁₀'), 'Should format 10th root as x₁₀: ' + r.exactText);
+});
+
+test('Huge negative power 10^(-100) avoids 101-digit fraction display', () => {
+  const r = CAS.calculate('10^(-100)');
+  assert.strictEqual(r.exactText, '1 × 10^-100');
+});
+
 console.log(`\nCompleted: ${passed} tests passed.`);

@@ -133,6 +133,7 @@
         btnHelp: document.getElementById('btnHelp'),
         btnHistory: document.getElementById('btnHistory'),
         btnExamples: document.getElementById('btnExamples'),
+        btnUndo: document.getElementById('btnUndo'),
         btnClearFormula: document.getElementById('btnClearFormula'),
         btnEditMode: document.getElementById('btnEditMode'),
         btnTheme: document.getElementById('btnTheme'),
@@ -159,7 +160,8 @@
         displayDigits: 50,
         theme: 'light',
         ambient: true,
-        acBlocks: true
+        acBlocks: true,
+        preferDecimal: false
       };
       try {
         const raw = localStorage.getItem(SETTINGS_KEY);
@@ -256,6 +258,7 @@
       this.el.btnNewline.addEventListener('click', (e) => {
         this.spawnRipple(e.currentTarget, e);
         this.setJustCalculated(false);
+        this.editor.recordUndo();
         this.editor.insertNewline();
         this.onFormulaChanged();
       });
@@ -328,6 +331,12 @@
       this.el.btnHelp.addEventListener('click', () => this.openHelpSheet());
       this.el.btnHistory.addEventListener('click', () => this.openHistorySheet());
       this.el.btnExamples.addEventListener('click', () => this.openExamplesSheet());
+      if (this.el.btnUndo) {
+        this.el.btnUndo.addEventListener('click', () => {
+          this.haptic(0);
+          this.performUndo();
+        });
+      }
       this.el.btnClearFormula.addEventListener('click', () => {
         this.haptic(1);
         this.clearAll();
@@ -379,11 +388,19 @@
       });
 
       this.el.btnExportLayout.addEventListener('click', () => {
-        const blob = new Blob([this.store.exportJSON()], { type: 'application/json' });
+        const json = this.store.exportJSON();
+        const filename = '高级计算器-自定义模块布局.json';
+        if (window.AndroidBridge && typeof window.AndroidBridge.exportTextFile === 'function') {
+          try {
+            window.AndroidBridge.exportTextFile(filename, json);
+            return;
+          } catch (_) {}
+        }
+        const blob = new Blob([json], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = '高级计算器-自定义模块布局.json';
+        a.download = filename;
         a.click();
         URL.revokeObjectURL(url);
         this.showToast('布局配置已导出为 JSON');
@@ -423,8 +440,84 @@
         }
       });
 
-      // Physical keyboard support
+      // Physical keyboard & clipboard paste support
       document.addEventListener('keydown', (e) => this.handleKeyDown(e));
+      document.addEventListener('paste', (e) => this.handlePaste(e));
+    }
+
+    copyText(text, fallbackLabel = '') {
+      if (window.AndroidBridge && typeof window.AndroidBridge.copyToClipboard === 'function') {
+        try {
+          window.AndroidBridge.copyToClipboard(text);
+          this.showToast('已复制到剪贴板');
+          return;
+        } catch (_) {}
+      }
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text).then(() => {
+          this.showToast('已复制到剪贴板');
+        }).catch(() => this._fallbackExecCopy(text, fallbackLabel));
+        return;
+      }
+      this._fallbackExecCopy(text, fallbackLabel);
+    }
+
+    _fallbackExecCopy(text, fallbackLabel = '') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        if (ok) {
+          this.showToast('已复制到剪贴板');
+          return;
+        }
+      } catch (_) {}
+      this.showToast('结果：' + (fallbackLabel || text));
+    }
+
+    performUndo() {
+      if (this.clearAnimTimer) this._finishClearImmediately(false);
+      if (this.editor.undo()) {
+        this.setJustCalculated(false);
+        this.onFormulaChanged();
+        this.showToast('已撤销');
+      }
+    }
+
+    performRedo() {
+      if (this.clearAnimTimer) this._finishClearImmediately(false);
+      if (this.editor.redo()) {
+        this.setJustCalculated(false);
+        this.onFormulaChanged();
+        this.showToast('已重做');
+      }
+    }
+
+    handlePaste(e) {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (this.el.modalBackdrop.classList.contains('open')) return;
+      const raw = (e.clipboardData || window.clipboardData)?.getData('text');
+      if (!raw) return;
+      const cleaned = raw
+        .replace(/\r\n?/g, '\n')
+        .replace(/×|\*/g, '×')
+        .replace(/÷/g, '÷')
+        .replace(/−|–/g, '-')
+        .replace(/[^\da-zA-Z.+\-×÷/^=<>≥≤()\[\]{},!%|°πφ√′'\n\s]/g, '')
+        .replace(/[ \t]+/g, '')
+        .trim();
+      if (!cleaned) return;
+      e.preventDefault();
+      this.setJustCalculated(false);
+      this.editor.recordUndo();
+      this.editor.insertText(cleaned);
+      this.onFormulaChanged();
+      this.showToast('已粘贴数学公式');
     }
 
     handleKeyDown(e) {
@@ -439,11 +532,31 @@
         return;
       }
 
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey) {
+        const lower = e.key.toLowerCase();
+        if (lower === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) this.performRedo();
+          else this.performUndo();
+          return;
+        }
+        if (lower === 'y') {
+          e.preventDefault();
+          this.performRedo();
+          return;
+        }
+        return;
+      }
+      if (e.altKey) return;
 
       if (e.key === 'Enter') {
         e.preventDefault();
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+          document.activeElement.blur();
+        }
         if (e.shiftKey) {
+          this.setJustCalculated(false);
+          this.editor.recordUndo();
           this.editor.insertNewline();
           this.onFormulaChanged();
         } else {
@@ -454,6 +567,7 @@
       if (e.key === 'Backspace') {
         e.preventDefault();
         this.setJustCalculated(false);
+        if (!this.editor.isEmpty()) this.editor.recordUndo();
         this.editor.backspace();
         this.onFormulaChanged();
         return;
@@ -466,14 +580,17 @@
       }
       if (e.key === 'ArrowLeft') { e.preventDefault(); this.setJustCalculated(false); this.editor.moveLeft(); this.renderFormula(); return; }
       if (e.key === 'ArrowRight') { e.preventDefault(); this.setJustCalculated(false); this.editor.moveRight(); this.renderFormula(); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); this.setJustCalculated(false); if (this.editor.moveUp()) this.renderFormula(); return; }
+      if (e.key === 'ArrowDown') { e.preventDefault(); this.setJustCalculated(false); if (this.editor.moveDown()) this.renderFormula(); return; }
 
-      if (e.key === '^') { e.preventDefault(); this.setJustCalculated(false); this.editor.insertTemplate('powN'); this.onFormulaChanged(); return; }
-      if (e.key === '/') { e.preventDefault(); this.setJustCalculated(false); this.editor.insertChar('÷'); this.onFormulaChanged(); return; }
-      if (e.key === '*') { e.preventDefault(); this.setJustCalculated(false); this.editor.insertChar('×'); this.onFormulaChanged(); return; }
+      if (e.key === '^') { e.preventDefault(); this.setJustCalculated(false); this.editor.recordUndo(); this.editor.insertTemplate('powN'); this.onFormulaChanged(); return; }
+      if (e.key === '/') { e.preventDefault(); this.setJustCalculated(false); this.editor.recordUndo(); this.editor.insertChar('÷'); this.onFormulaChanged(); return; }
+      if (e.key === '*') { e.preventDefault(); this.setJustCalculated(false); this.editor.recordUndo(); this.editor.insertChar('×'); this.onFormulaChanged(); return; }
 
       if (/^[0-9a-zA-Z.+\-=()\[\]{}<>,!%|]$/.test(e.key)) {
         e.preventDefault();
         this.setJustCalculated(false);
+        this.editor.recordUndo();
         this.editor.insertChar(e.key);
         this.onFormulaChanged();
       }
@@ -510,6 +627,9 @@
       this.el.formulaContent.innerHTML = empty ? '<span class="fe-caret"></span>' : this.editor.renderHtml(true);
       const hasContent = !empty || this.el.resultArea.children.length > 0;
       this.el.btnClearFormula.classList.toggle('visible', hasContent);
+      if (this.el.btnUndo) {
+        this.el.btnUndo.classList.toggle('visible', this.editor.canUndo());
+      }
       // Scroll caret smoothly into view
       const caret = this.el.formulaContent.querySelector('.fe-caret');
       if (caret) {
@@ -568,6 +688,9 @@
     clearAll(animated = true) {
       const enabled = this.settings.acBlocks !== false;
       const hasContent = !this.editor.isEmpty() || this.el.resultArea.children.length > 0;
+      if (!this.editor.isEmpty()) {
+        this.editor.recordUndo();
+      }
       if (!animated || !enabled || !hasContent) {
         this._finishClearImmediately(false);
         return;
@@ -684,9 +807,7 @@
         this.renderResultCard(res);
         this.setJustCalculated(true);
         this.el.btnClearFormula.classList.add('visible');
-        this.lastAnswer = res.decimalText && !res.decimalText.includes('\n') && !res.decimalText.includes('：')
-          ? res.decimalText
-          : res.exactText;
+        this.lastAnswer = this._extractAnsValue(res);
         this.el.livePreview.textContent = '';
 
         // Check hidden author signature trigger without interfering with normal calculation
@@ -740,6 +861,20 @@
       });
     }
 
+    _extractAnsValue(res) {
+      if (!res) return '';
+      if (res.kind === 'numeric' && res.decimalText) {
+        return res.decimalText;
+      }
+      if (res.kind === 'equation' && Array.isArray(res.roots) && res.roots.length > 0 && res.roots[0].decimal) {
+        return res.roots[0].decimal;
+      }
+      if (res.decimalText && !res.decimalText.includes('\n') && !res.decimalText.includes('：')) {
+        return res.decimalText.replace(/^[a-zA-Z][₀-₉\d]*\s*[=≈]\s*/, '');
+      }
+      return res.exactText || '';
+    }
+
     renderResultCard(res) {
       const kindLabels = {
         numeric: `高精度结果 (${this.settings.displayDigits}位)`,
@@ -753,8 +888,9 @@
       };
       const badge = kindLabels[res.kind] || '计算结果';
 
-      // Determine if scientific notation toggle applies
+      // Determine if scientific notation toggle or S<=>D toggle applies
       const canSci = !!(res.value || (res.decimalText && /\d/.test(res.decimalText) && !['symbolic', 'derivative', 'inequality'].includes(res.kind)));
+      const canSD = res.kind === 'numeric' && !!res.decimalText && res.decimalText !== res.exactText;
 
       let displayExactText = res.exactText;
       let displayExactHtml = res.exactHtml || this.esc(res.exactText);
@@ -778,6 +914,16 @@
         }
       }
 
+      // S<=>D preference: swap primary & secondary display for numeric symbolic results (e.g., 3/10 <-> 0.3)
+      if (canSD && this.settings.preferDecimal) {
+        const tmpText = displayExactText;
+        const tmpHtml = displayExactHtml;
+        displayExactText = displayDecText;
+        displayExactHtml = displayDecHtml || this._formatSciHtml(displayDecText);
+        displayDecText = tmpText;
+        displayDecHtml = tmpHtml;
+      }
+
       const showDec = displayDecText && displayDecText !== displayExactText;
       const stepsHtml = (res.steps && res.steps.length > 0)
         ? `<div class="res-steps">${res.steps.map(s => `<div class="res-step-item"><span class="res-step-dot">·</span><span>${this.esc(s)}</span></div>`).join('')}</div>`
@@ -788,6 +934,7 @@
           <div class="res-header">
             <span class="res-badge">${badge}</span>
             <div class="res-actions">
+              ${canSD ? `<button class="res-mini-btn ${this.settings.preferDecimal ? 'active' : ''}" id="btnSDToggle" title="切换精确符号 / 小数主显示">S⇔D</button>` : ''}
               ${canSci ? `<button class="res-mini-btn ${this.sciMode ? 'active' : ''}" id="btnSciToggle" title="切换常规显示 / 科学计数法">科学计数</button>` : ''}
               <button class="res-mini-btn" id="btnCopyRes">复制结果</button>
               <button class="res-mini-btn" id="btnUseAns">代入继续算</button>
@@ -798,6 +945,16 @@
           ${stepsHtml}
         </div>
       `;
+
+      const sdBtn = document.getElementById('btnSDToggle');
+      if (sdBtn) {
+        sdBtn.addEventListener('click', () => {
+          this.haptic(0);
+          this.settings.preferDecimal = !this.settings.preferDecimal;
+          this.saveSettings();
+          this.renderResultCard(res);
+        });
+      }
 
       const sciBtn = document.getElementById('btnSciToggle');
       if (sciBtn) {
@@ -812,15 +969,14 @@
       if (copyBtn) {
         copyBtn.addEventListener('click', () => {
           const text = showDec ? `${displayExactText}\n${displayDecText}` : displayExactText;
-          navigator.clipboard?.writeText(text).then(() => this.showToast('已复制到剪贴板')).catch(() => {
-            this.showToast('结果：' + displayExactText);
-          });
+          this.copyText(text, displayExactText);
         });
       }
       const useBtn = document.getElementById('btnUseAns');
       if (useBtn) {
         useBtn.addEventListener('click', () => {
           this.setJustCalculated(false);
+          this.editor.recordUndo();
           this.editor.clear();
           this.editor.insertText(this.lastAnswer || res.exactText);
           this.onFormulaChanged();
@@ -1056,6 +1212,7 @@
       btn.addEventListener('pointercancel', cancelPress);
 
       btn.addEventListener('click', (e) => {
+        btn.blur();
         if (longPressed) { longPressed = false; return; }
         this.spawnRipple(btn, e);
         this.executeAction(mod.action);
@@ -1082,6 +1239,9 @@
       }
       if (action.type !== 'noop') {
         this.setJustCalculated(false);
+        if (action.type !== 'ans' || this.lastAnswer) {
+          this.editor.recordUndo();
+        }
       }
       switch (action.type) {
         case 'char': this.editor.insertChar(action.value); break;
@@ -1318,6 +1478,7 @@
       const itemsHtml = filtered.length > 0
         ? `<div class="picker-grid">${filtered.map(m => `
             <button class="picker-item" data-mod="${m.id}">
+              ${m.custom ? `<span class="picker-item-del" data-del-mod="${m.id}" title="删除此自定义宏">×</span>` : ''}
               <div class="picker-glyph">${m.html || '<span style="opacity:.4">空</span>'}</div>
               <div class="picker-name">${this.esc(m.name)}</div>
             </button>
@@ -1377,7 +1538,18 @@
       });
 
       this.el.sheetBody.querySelectorAll('.picker-item').forEach(item => {
-        item.addEventListener('click', () => {
+        item.addEventListener('click', (e) => {
+          const del = e.target.closest('.picker-item-del');
+          if (del) {
+            e.stopPropagation();
+            const delId = del.dataset.delMod;
+            const modObj = this.store.getModule(delId);
+            this.store.deleteCustomModule(delId);
+            this.renderKeypad();
+            this.renderPickerBody(tabsEl ? tabsEl.scrollLeft : 0);
+            this.showToast(`已删除自定义宏「${modObj.name}」`);
+            return;
+          }
           const { pageIdx, slotIdx } = this.pickerTarget;
           this.store.setSlot(pageIdx, slotIdx, item.dataset.mod);
           this.renderEditPresets();
@@ -1532,6 +1704,7 @@
           card.addEventListener('click', () => {
             const gi = parseInt(card.dataset.gi, 10);
             const ii = parseInt(card.dataset.ii, 10);
+            if (!this.editor.isEmpty()) this.editor.recordUndo();
             this.editor.clear();
             EXAMPLES[gi].items[ii].build(this.editor);
             this.onFormulaChanged();
@@ -1644,8 +1817,8 @@
             <h4>3. 方程、方程组、不等式与求导</h4>
             <ul>
               <li><b>方程求解</b>：输入含 = 的方程（如 x²-2x-1=0、e^x=10）直接求精确根与高精度小数。</li>
-              <li><b>方程组/不等式组</b>：点击 <b>换行</b>（或 <span class="kbd">Shift+Enter</span>）输入多行方程或不等式，自动求精确解或交集。</li>
-              <li><b>符号求导</b>：在「更多」面板点击 <b>()'</b> 输入表达式自动求导并化简。</li>
+              <li><b>方程组/不等式组与连不等式</b>：点击 <b>换行</b>（或 <span class="kbd">Shift+Enter</span>）输入多行方程/不等式，也支持单行连不等式（如 1 &lt; x ≤ 5）与分式不等式。</li>
+              <li><b>符号求导与 S⇔D 切换</b>：在「更多」面板点击 <b>()'</b> 自动求导并化简；结果栏支持 <b>S⇔D</b> 切换精确值/小数主显示与一键科学计数法。</li>
             </ul>
           </div>
           <div class="help-section">
@@ -1653,13 +1826,13 @@
             <ul>
               <li>点击 <b>🧩 自定义按键</b> 进入布局编辑模式（12 个核心数字键保持固定锚点，其余所有按键均可自由调整）。</li>
               <li><b>拖拽换位</b>：按住任意非数字键拖到目标位置即可互换。</li>
-              <li><b>点击替换</b>：点击任意非数字槽位，从 60+ 内置模块库选取，或在「自定义宏」中创建专属快捷按钮。</li>
+              <li><b>点击替换</b>：点击任意非数字槽位，从 60+ 内置模块库选取，或在「自定义宏」中创建/删除专属快捷按钮。</li>
               <li>支持一键切换场景方案（经典、高数微积分、方程、概率数论、工程）、新增自定义分页，以及 JSON 导出/导入备份。</li>
             </ul>
           </div>
           <div class="help-section">
-            <h4>5. 实体键盘快捷键</h4>
-            <p>支持直接键入数字、字母与运算符；<span class="kbd">Enter</span> 计算，<span class="kbd">Shift+Enter</span> 换行，<span class="kbd">Esc</span> 清空，<span class="kbd">^</span> 插入指数。</p>
+            <h4>5. 实体键盘快捷键与剪贴板</h4>
+            <p>支持直接键入与 <span class="kbd">Ctrl+V</span> 粘贴公式；<span class="kbd">Enter</span> 计算，<span class="kbd">Shift+Enter</span> 换行，<span class="kbd">Esc</span> 清空，<span class="kbd">Ctrl+Z</span> / <span class="kbd">Ctrl+Y</span> 撤销/重做（误清可撤回），<span class="kbd">↑</span> <span class="kbd">↓</span> 在分子分母与多行间跳转，<span class="kbd">^</span> 插入指数。</p>
           </div>
         `;
       });
@@ -1678,5 +1851,14 @@
       if (app.editMode) { app.toggleEditMode(); return true; }
       return false;
     };
+    window.onAndroidExportResult = (ok, errMsg) => {
+      const app = window.calcApp;
+      if (!app) return;
+      app.showToast(ok ? '布局配置已导出为 JSON' : ('导出失败：' + (errMsg || '请重试')));
+    };
+    // Register PWA Service Worker only on HTTP(S) origins (keeps local file:// completely zero-error)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
   });
 })();

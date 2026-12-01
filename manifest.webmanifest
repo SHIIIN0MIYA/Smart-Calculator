@@ -1,0 +1,29 @@
+{
+  "name": "Smart Calculator · 高级模块化智能计算器",
+  "short_name": "高级计算器",
+  "description": "零依赖 80 位任意精度科学计算器、二维公式编辑器与符号代数求解器",
+  "start_url": "./%E9%AB%98%E7%BA%A7%E8%AE%A1%E7%AE%97%E5%99%A8.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#369df4",
+  "icons": [
+    {
+      "src": "./android/res/mipmap-xhdpi/ic_launcher.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    },
+    {
+      "src": "./android/res/mipmap-xxhdpi/ic_launcher.png",
+      "sizes": "144x144",
+      "type": "image/png"
+    },
+    {
+      "src": "./android/res/mipmap-xxxhdpi/ic_launcher.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

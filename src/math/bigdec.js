@@ -648,9 +648,14 @@
       else if (q === 2) { s = sinSum.neg(); c = cosSum.neg(); }
       else { s = cosSum.neg(); c = sinSum; }
 
-      // Snap near-zero values from exact multiples of pi
-      if (!s.isZero() && s.mag() < -(prec + 6)) s = BigDec.ZERO;
-      if (!c.isZero() && c.mag() < -(prec + 6)) c = BigDec.ZERO;
+      // Snap near-zero values from exact multiples of pi/2 (only when argument reduction occurred,
+      // so genuinely tiny angles like sin(1e-100) are never rounded to zero)
+      const wasReduced = !k2.isZero() || !qDec.isZero();
+      const snapMag = -(prec - 6);
+      if (wasReduced) {
+        if (!s.isZero() && s.mag() < snapMag) s = BigDec.ZERO;
+        if (!c.isZero() && c.mag() < snapMag) c = BigDec.ZERO;
+      }
 
       return { sin: s.roundPrec(prec), cos: c.roundPrec(prec) };
     }

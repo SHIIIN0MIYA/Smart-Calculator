@@ -1,4 +1,11 @@
-﻿$ErrorActionPreference = "Stop"
+﻿param(
+    [string]$KeystorePass = $env:ADVCALC_KS_PASS,
+    [string]$KeyPass = $env:ADVCALC_KEY_PASS,
+    [string]$KeyAlias = $(if ($env:ADVCALC_KEY_ALIAS) { $env:ADVCALC_KEY_ALIAS } else { "advcalc" }),
+    [switch]$SkipTests
+)
+
+$ErrorActionPreference = "Stop"
 
 $RootDir = Split-Path -Parent $PSScriptRoot
 $AndroidDir = $PSScriptRoot
@@ -22,9 +29,39 @@ if (!(Test-Path $Aapt2) -or !(Test-Path $AndroidJar)) {
     throw "Android SDK build-tools 34.0.0 or platforms/android-34 not found at $SdkRoot"
 }
 
+if (-not $SkipTests) {
+    Write-Host "[0/6] Running automated unit tests (release gate)..."
+    Push-Location $RootDir
+    try {
+        node tests/math.test.js
+        if ($LASTEXITCODE -ne 0) { throw "math.test.js failed" }
+        node tests/editor.test.js
+        if ($LASTEXITCODE -ne 0) { throw "editor.test.js failed" }
+    } finally {
+        Pop-Location
+    }
+}
+
+if ([string]::IsNullOrWhiteSpace($KeystorePass)) {
+    $sec = Read-Host -AsSecureString "Enter Android release keystore password (or set env ADVCALC_KS_PASS)"
+    $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+    try {
+        $KeystorePass = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr)
+    } finally {
+        [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+    }
+}
+if ([string]::IsNullOrWhiteSpace($KeystorePass)) {
+    throw "Keystore password is required. Pass -KeystorePass or set ADVCALC_KS_PASS."
+}
+if ([string]::IsNullOrWhiteSpace($KeyPass)) {
+    $KeyPass = $KeystorePass
+}
+
 Write-Host "[1/6] Building latest standalone web bundle..."
 Push-Location $RootDir
 node build.js
+if ($LASTEXITCODE -ne 0) { throw "build.js failed" }
 Pop-Location
 
 if (Test-Path $WorkDir) { Remove-Item -Recurse -Force $WorkDir }
@@ -87,9 +124,9 @@ if (Test-Path $KeystorePersistent) {
 } else {
     & $Keytool -genkeypair `
         -keystore $KeystoreWork `
-        -storepass "advcalc2026" `
-        -keypass "advcalc2026" `
-        -alias "advcalc" `
+        -storepass $KeystorePass `
+        -keypass $KeyPass `
+        -alias $KeyAlias `
         -keyalg RSA -keysize 2048 -validity 10950 `
         -dname "CN=AdvCalculator, OU=Mobile, O=AdvCalc, L=Shanghai, ST=Shanghai, C=CN"
     if ($LASTEXITCODE -ne 0) { throw "keytool failed" }
@@ -97,7 +134,7 @@ if (Test-Path $KeystorePersistent) {
 }
 
 $SignedWorkApk = Join-Path $BuildDir "signed.apk"
-& $ApkSigner sign --ks $KeystoreWork --ks-pass pass:advcalc2026 --key-pass pass:advcalc2026 --ks-key-alias advcalc --out $SignedWorkApk "$BuildDir\aligned.apk"
+& $ApkSigner sign --ks $KeystoreWork --ks-pass "pass:$KeystorePass" --key-pass "pass:$KeyPass" --ks-key-alias $KeyAlias --out $SignedWorkApk "$BuildDir\aligned.apk"
 if ($LASTEXITCODE -ne 0) { throw "apksigner sign failed" }
 
 Write-Host "[6/6] Verifying APK signature..."

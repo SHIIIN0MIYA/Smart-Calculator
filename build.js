@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
+const APP_VERSION = '1.2.0';
 const ROOT = __dirname;
 const template = fs.readFileSync(path.join(ROOT, 'src/index.template.html'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'src/ui/styles.css'), 'utf8');
@@ -27,4 +28,4 @@ const outPath = path.join(ROOT, '高级计算器.html');
 fs.writeFileSync(outPath, output, 'utf8');
 
 const kb = (Buffer.byteLength(output, 'utf8') / 1024).toFixed(1);
-console.log(`Built standalone app: ${outPath} (${kb} KB)`);
+console.log(`Built standalone app v${APP_VERSION}: ${outPath} (${kb} KB)`);
