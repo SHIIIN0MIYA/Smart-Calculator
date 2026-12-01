@@ -178,6 +178,7 @@
     rbrack: { id: 'rbrack', name: '右中括号 ]', category: 'relation', html: ']', style: 'blue-tint', action: { type: 'char', value: ']' } },
     lbrace: { id: 'lbrace', name: '左大括号 {', category: 'relation', html: '{', style: 'blue-tint', action: { type: 'char', value: '{' } },
     rbrace: { id: 'rbrace', name: '右大括号 }', category: 'relation', html: '}', style: 'blue-tint', action: { type: 'char', value: '}' } },
+    eq_sym: { id: 'eq_sym', name: '等号 =', category: 'relation', html: '=', style: 'blue-tint', action: { type: 'char', value: '=' } },
     gt: { id: 'gt', name: '大于 >', category: 'relation', html: '&gt;', style: 'blue-tint', action: { type: 'char', value: '>' } },
     lt: { id: 'lt', name: '小于 <', category: 'relation', html: '&lt;', style: 'blue-tint', action: { type: 'char', value: '<' } },
     gte: { id: 'gte', name: '大于等于 ≥', category: 'relation', html: '≥', style: 'blue-tint', action: { type: 'char', value: '≥' } },
@@ -256,10 +257,14 @@
     };
   }
 
-  // Preset slot templates (applied cleanly to the CURRENT page without overwriting other pages!)
+  // Preset slot templates:
+  // - `classic` restores Page 0 / Page 1 to original classic layout
+  // - All 5 domain presets are 30-slot PURE SYMBOL extension pages (no numeric pad; user can append after 数字/更多, or click "⊞ 填数字键盘" anytime to mix in a numpad!)
   const PRESETS = {
     classic: {
       name: '原版经典',
+      isSymbolPack: false,
+      preview: '恢复标准数字页 / 更多页',
       desc: '当前页恢复为标准经典布局（不删除其他页面）',
       getSlots(pageIdx) {
         const def = createDefaultLayout();
@@ -270,80 +275,90 @@
     },
     signals: {
       name: '信号与微分',
-      desc: '专为拉普拉斯正逆变换与一/二阶微分方程打造的预设方案（保留数字区）',
+      isSymbolPack: true,
+      preview: "ℒ · ℒ⁻¹ · y'' · y' · s · t · eⁿ · sinh",
+      desc: '30格纯符号专页：拉普拉斯正逆变换、一/二阶微分算子与常用信号函数',
       getSlots() {
         return {
-          hasNumericCore: true,
+          hasNumericCore: false,
           slots: [
-            'pow2', 'frac', 'laplace', 'lparen', 'rparen', 'backspace',
-            'ilaplace', 'var_s', 'num_7', 'num_8', 'num_9', 'div',
-            'ode_y2', 'var_t', 'num_4', 'num_5', 'num_6', 'mul',
-            'ode_y1', 'var_y', 'num_1', 'num_2', 'num_3', 'sub',
-            'exp_e', 'sin', 'num_0', 'num_dot', 'num_eq', 'add'
+            'laplace', 'ilaplace', 'ode_y2', 'ode_y1', 'deriv', 'backspace',
+            'var_s', 'var_t', 'var_y', 'var_x', 'const_e', 'const_pi',
+            'frac', 'pow2', 'powN', 'sqrt', 'exp_e', 'ln',
+            'sin', 'cos', 'tan', 'sinh', 'cosh', 'eq_sym',
+            'lparen', 'rparen', 'add', 'sub', 'mul', 'div'
           ]
         };
       }
     },
     calculus: {
       name: '高数微积分',
-      desc: '左侧集成求导、对数、指数、分数与 x/π（保留数字区）',
+      isSymbolPack: true,
+      preview: "()' · □/□ · ⁿ√ · ln · eⁿ · 反三角",
+      desc: '30格纯符号专页：求导、幂根、对数指数、三角/反三角与双曲函数',
       getSlots() {
         return {
-          hasNumericCore: true,
+          hasNumericCore: false,
           slots: [
-            'powN', 'sqrt', 'frac', 'lparen', 'rparen', 'backspace',
-            'deriv', 'var_x', 'num_7', 'num_8', 'num_9', 'div',
-            'ln', 'exp_e', 'num_4', 'num_5', 'num_6', 'mul',
-            'sin', 'const_pi', 'num_1', 'num_2', 'num_3', 'sub',
-            'cos', 'const_e', 'num_0', 'num_dot', 'num_eq', 'add'
+            'deriv', 'frac', 'pow2', 'pow3', 'powN', 'backspace',
+            'var_x', 'var_y', 'var_t', 'var_n', 'const_e', 'const_pi',
+            'sqrt', 'cbrt', 'nthroot', 'abs', 'exp_e', 'inv_frac',
+            'ln', 'lg', 'log_base', 'sin', 'cos', 'tan',
+            'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'eq_sym'
           ]
         };
       }
     },
     algebra: {
       name: '方程与不等式',
-      desc: '直接配备未知数 x/y、不等号与分数模板（保留数字区）',
+      isSymbolPack: true,
+      preview: 'x · y · z · a · b · > · < · ≥ · ≤ · |x|',
+      desc: '30格纯符号专页：多元未知数、不等号、分式、根式与多级括号',
       getSlots() {
         return {
-          hasNumericCore: true,
+          hasNumericCore: false,
           slots: [
-            'pow2', 'sqrt', 'frac', 'lparen', 'rparen', 'backspace',
-            'var_x', 'var_y', 'num_7', 'num_8', 'num_9', 'div',
-            'gt', 'lt', 'num_4', 'num_5', 'num_6', 'mul',
-            'gte', 'lte', 'num_1', 'num_2', 'num_3', 'sub',
-            'abs', 'clear_ac', 'num_0', 'num_dot', 'num_eq', 'add'
+            'var_x', 'var_y', 'var_z', 'var_a', 'var_b', 'backspace',
+            'var_c', 'var_m', 'var_n', 'frac', 'mixedfrac', 'abs',
+            'pow2', 'pow3', 'powN', 'sqrt', 'cbrt', 'nthroot',
+            'eq_sym', 'gt', 'lt', 'gte', 'lte', 'percent',
+            'lparen', 'rparen', 'lbrack', 'rbrack', 'add', 'sub'
           ]
         };
       }
     },
     discrete: {
       name: '概率与数论',
-      desc: '快速调用阶乘、排列组合、取模、最大公约数（保留数字区）',
+      isSymbolPack: true,
+      preview: 'n! · nCr · nPr · mod · gcd · lcm · ⌊x⌋',
+      desc: '30格纯符号专页：阶乘、排列组合、取模、公约公倍与取整函数',
       getSlots() {
         return {
-          hasNumericCore: true,
+          hasNumericCore: false,
           slots: [
-            'powN', 'fact', 'frac', 'lparen', 'rparen', 'backspace',
-            'ncr', 'npr', 'num_7', 'num_8', 'num_9', 'div',
-            'mod', 'comma', 'num_4', 'num_5', 'num_6', 'mul',
-            'gcd', 'lcm', 'num_1', 'num_2', 'num_3', 'sub',
-            'floor', 'percent', 'num_0', 'num_dot', 'num_eq', 'add'
+            'fact', 'ncr', 'npr', 'mod', 'comma', 'backspace',
+            'gcd', 'lcm', 'floor', 'ceil', 'abs', 'percent',
+            'var_n', 'var_m', 'var_x', 'var_a', 'var_b', 'var_c',
+            'pow2', 'powN', 'sqrt', 'frac', 'lg', 'ln',
+            'lparen', 'rparen', 'eq_sym', 'gt', 'lt', 'ans'
           ]
         };
       }
     },
     engineering: {
       name: '工程计算',
-      desc: '配备 10ⁿ、倒数、双曲函数、Ans 与 AC 快清（保留数字区）',
+      isSymbolPack: true,
+      preview: '10ⁿ · eⁿ · 1/x · sin/sinh · lg · Ans',
+      desc: '30格纯符号专页：科学计数幂、倒数、全套三角双曲与对数常量',
       getSlots() {
         return {
-          hasNumericCore: true,
+          hasNumericCore: false,
           slots: [
-            'powN', 'sqrt', 'exp_10', 'lparen', 'rparen', 'backspace',
-            'sin', 'lg', 'num_7', 'num_8', 'num_9', 'div',
-            'cos', 'ln', 'num_4', 'num_5', 'num_6', 'mul',
-            'tan', 'inv_frac', 'num_1', 'num_2', 'num_3', 'sub',
-            'ans', 'clear_ac', 'num_0', 'num_dot', 'num_eq', 'add'
+            'exp_10', 'exp_e', 'powN', 'sqrt', 'inv_frac', 'backspace',
+            'sin', 'cos', 'tan', 'cot', 'deg_x', 'const_pi',
+            'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh',
+            'lg', 'ln', 'log_base', 'abs', 'const_e', 'const_phi',
+            'lparen', 'rparen', 'frac', 'percent', 'ans', 'clear_ac'
           ]
         };
       }
@@ -450,9 +465,49 @@
       return this.layout.pages.length - 1;
     }
 
+    // Append a pure-symbol preset directly as a new tab after 数字 / 更多
+    addPresetPage(presetId) {
+      const preset = PRESETS[presetId];
+      if (!preset) return -1;
+      const tpl = preset.getSlots(this.layout.pages.length);
+      const id = 'page_' + presetId + '_' + Date.now().toString(36);
+      this.layout.pages.push({
+        id,
+        name: preset.name,
+        switchLabel: '数字',
+        presetId,
+        hasNumericCore: !!tpl.hasNumericCore,
+        slots: tpl.slots.slice()
+      });
+      this.save();
+      return this.layout.pages.length - 1;
+    }
+
+    findPresetPageIndex(presetId) {
+      return this.layout.pages.findIndex((p, idx) => idx >= 2 && p.presetId === presetId);
+    }
+
     removeCustomPage(pageIdx) {
-      if (pageIdx < 2 || pageIdx >= this.layout.pages.length) return false;
-      this.layout.pages.splice(pageIdx, 1);
+      if (pageIdx < 2 || pageIdx >= this.layout.pages.length) return null;
+      const [removed] = this.layout.pages.splice(pageIdx, 1);
+      this.save();
+      return removed;
+    }
+
+    insertCustomPageAt(pageIdx, pageData) {
+      if (!pageData) return -1;
+      const idx = Math.max(2, Math.min(pageIdx, this.layout.pages.length));
+      this.layout.pages.splice(idx, 0, pageData);
+      this.save();
+      return idx;
+    }
+
+    moveCustomPage(fromIdx, toIdx) {
+      if (fromIdx < 2 || toIdx < 2) return false;
+      if (fromIdx >= this.layout.pages.length || toIdx >= this.layout.pages.length) return false;
+      if (fromIdx === toIdx) return false;
+      const [moved] = this.layout.pages.splice(fromIdx, 1);
+      this.layout.pages.splice(toIdx, 0, moved);
       this.save();
       return true;
     }

@@ -26,9 +26,12 @@
       <!-- Top Header Bar -->
       <header class="top-bar">
         <div class="top-left">
-          <button class="theme-swatch-btn" id="btnTheme" title="打开多彩皮肤与动效工坊" aria-label="皮肤与动效">
-            <span class="theme-dot-ring"></span>
-            <span>皮肤</span>
+          <button class="text-action-btn top-settings-btn" id="btnSettings" title="皮肤、动效与使用说明" aria-label="设置">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <span>设置</span>
           </button>
         </div>
         <div class="top-title">计算器</div>
@@ -61,16 +64,10 @@
       <!-- Utility Pills Bar above Keypad -->
       <div class="pill-bar">
         <div class="pill-group">
-          <button class="pill-btn" id="btnHelp">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-            <span>使用说明</span>
-          </button>
-          <button class="pill-btn" id="btnEditMode" title="模块化自由调整非数字按键">🧩 自定义按键</button>
+          <button class="pill-btn" id="btnEditMode" title="模块化自由调整非数字按键">🧩 自定义</button>
         </div>
         <div class="pill-group">
-          <button class="pill-btn" id="btnAngle" title="切换角度制 / 弧度制">角度 DEG</button>
+          <button class="pill-btn" id="btnAngle" title="点击切换角度制(DEG) / 弧度制(RAD)">DEG</button>
           <button class="pill-btn" id="btnPrec" title="点击切换计算显示精度（15/30/50/80位）">50位</button>
           <button type="button" class="pill-btn undo-pill-btn" id="btnUndo" title="撤销上一步 (Ctrl+Z)" aria-label="撤销">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
@@ -81,8 +78,12 @@
 
       <!-- Modular Edit Mode Control Banner -->
       <div class="edit-banner" id="editBanner">
+        <div class="tab-trash-zone" id="tabTrashZone" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          <span>拖到此处删除该分页</span>
+        </div>
         <div class="edit-banner-top">
-          <span class="edit-banner-title">✨ 拖拽 / 点击替换</span>
+          <span class="edit-banner-title" id="editBannerTitle">✨ 拖拽换位 / 点击替换</span>
           <div class="edit-banner-actions">
             <button class="edit-chip is-highlight" id="btnFillNumPad" title="一键填入数字键盘(0-9.=)与基础运算(+-×÷⌫)">⊞ 填数字键盘</button>
             <button class="edit-chip" id="btnAddPage">+ 新页</button>
@@ -95,8 +96,8 @@
         <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" />
       </div>
 
-      <!-- Page Tabs (visible when >2 pages or in edit mode) -->
-      <div class="page-tabs" id="pageTabs"></div>
+      <!-- Page Tabs (always visible for quick 1-tap switching & adding pure-symbol extension pages) -->
+      <div class="page-tabs visible" id="pageTabs"></div>
 
       <!-- Modular Keypad Area -->
       <section class="keypad-container" id="keypadContainer">

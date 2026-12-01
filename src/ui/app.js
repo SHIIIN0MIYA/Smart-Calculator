@@ -150,19 +150,20 @@
         keypadGrid: document.getElementById('keypadGrid'),
         pageTabs: document.getElementById('pageTabs'),
         editBanner: document.getElementById('editBanner'),
+        editBannerTitle: document.getElementById('editBannerTitle'),
+        tabTrashZone: document.getElementById('tabTrashZone'),
         presetStrip: document.getElementById('presetStrip'),
         btnSwitchPage: document.getElementById('btnSwitchPage'),
         btnNewline: document.getElementById('btnNewline'),
         btnLeft: document.getElementById('btnLeft'),
         btnRight: document.getElementById('btnRight'),
         btnCalc: document.getElementById('btnCalc'),
-        btnHelp: document.getElementById('btnHelp'),
+        btnSettings: document.getElementById('btnSettings'),
         btnHistory: document.getElementById('btnHistory'),
         btnExamples: document.getElementById('btnExamples'),
         btnUndo: document.getElementById('btnUndo'),
         btnClearFormula: document.getElementById('btnClearFormula'),
         btnEditMode: document.getElementById('btnEditMode'),
-        btnTheme: document.getElementById('btnTheme'),
         btnAngle: document.getElementById('btnAngle'),
         btnPrec: document.getElementById('btnPrec'),
         btnFillNumPad: document.getElementById('btnFillNumPad'),
@@ -231,12 +232,26 @@
       }
     }
 
-    showToast(msg) {
+    showToast(msg, action = null) {
       const t = this.el.toast;
-      t.textContent = msg;
-      t.classList.add('show');
       clearTimeout(this._toastTimer);
-      this._toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+      if (action && action.label && typeof action.onClick === 'function') {
+        t.classList.add('has-action');
+        t.innerHTML = `<span class="toast-msg">${this.esc(msg)}</span><button type="button" class="toast-action-btn">${this.esc(action.label)}</button>`;
+        const actBtn = t.querySelector('.toast-action-btn');
+        actBtn.addEventListener('click', () => {
+          clearTimeout(this._toastTimer);
+          t.classList.remove('show', 'has-action');
+          action.onClick();
+        });
+        t.classList.add('show');
+        this._toastTimer = setTimeout(() => t.classList.remove('show', 'has-action'), 4500);
+      } else {
+        t.classList.remove('has-action');
+        t.textContent = msg;
+        t.classList.add('show');
+        this._toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+      }
     }
 
     // Crisp subtle haptic feedback (level 0: light key tap, level 1: confirm/pop/swap)
@@ -262,7 +277,8 @@
     }
 
     updateSettingPills() {
-      this.el.btnAngle.textContent = this.settings.angleMode === 'DEG' ? '角度 DEG' : '弧度 RAD';
+      this.el.btnAngle.textContent = this.settings.angleMode === 'DEG' ? 'DEG' : 'RAD';
+      this.el.btnAngle.title = this.settings.angleMode === 'DEG' ? '当前角度制 (DEG)，点击切至弧度制' : '当前弧度制 (RAD)，点击切至角度制';
       this.el.btnPrec.textContent = `${this.settings.displayDigits}位`;
     }
 
@@ -329,9 +345,9 @@
       });
 
       // Header & Pill actions
-      this.el.btnTheme.addEventListener('click', () => {
+      this.el.btnSettings.addEventListener('click', () => {
         this.haptic(0);
-        this.openThemeStudioSheet();
+        this.openSettingsSheet('theme');
       });
 
       this.el.btnAngle.addEventListener('click', () => {
@@ -354,7 +370,6 @@
       });
 
       this.el.btnEditMode.addEventListener('click', () => this.toggleEditMode());
-      this.el.btnHelp.addEventListener('click', () => this.openHelpSheet());
       this.el.btnHistory.addEventListener('click', () => this.openHistorySheet());
       this.el.btnExamples.addEventListener('click', () => this.openExamplesSheet());
       if (this.el.btnUndo) {
@@ -396,11 +411,7 @@
       }, { passive: false });
 
       this.el.btnAddPage.addEventListener('click', () => {
-        const name = '模块页 ' + (this.store.layout.pages.length - 1);
-        const newIdx = this.store.addCustomPage(name);
-        this.switchToPage(newIdx, 'left');
-        this.renderPageTabs();
-        this.showToast(`已新增「${name}」，点 ✎ 或双击标签可改名`);
+        this.openAddPageSheet();
       });
 
       this.el.btnResetLayout.addEventListener('click', () => {
@@ -414,25 +425,12 @@
       });
 
       this.el.btnExportLayout.addEventListener('click', () => {
-        const json = this.store.exportJSON();
-        const filename = '高级计算器-自定义模块布局.json';
-        if (window.AndroidBridge && typeof window.AndroidBridge.exportTextFile === 'function') {
-          try {
-            window.AndroidBridge.exportTextFile(filename, json);
-            return;
-          } catch (_) {}
-        }
-        const blob = new Blob([json], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
-        URL.revokeObjectURL(url);
-        this.showToast('布局配置已导出为 JSON');
+        this.openExportSheet();
       });
 
-      this.el.btnImportLayout.addEventListener('click', () => this.el.importFileInput.click());
+      this.el.btnImportLayout.addEventListener('click', () => {
+        this.openImportSheet();
+      });
       this.el.importFileInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -444,6 +442,8 @@
             this.renderEditPresets();
             this.renderPageTabs();
             this.renderKeypad();
+            this.updateFillNumPadBtn();
+            this.closeSheet();
             this.showToast('已成功导入自定义模块布局');
           } catch (err) {
             this.showToast('导入失败：' + err.message);
@@ -1066,60 +1066,237 @@
       }
     }
 
+    updateEditBannerHint() {
+      if (!this.el.editBannerTitle) return;
+      this.el.editBannerTitle.textContent = (this.currentPage >= 2)
+        ? '✨ 点当前标签改名 · 长按拖删/排序'
+        : '✨ 拖拽换位 / 点击替换';
+    }
+
     renderPageTabs() {
       const pages = this.store.layout.pages;
-      const showTabs = pages.length > 2 || this.editMode;
-      this.el.pageTabs.classList.toggle('visible', showTabs);
-      this.el.pageTabs.innerHTML = pages.map((p, idx) => {
-        const customActions = (idx >= 2 && this.editMode)
-          ? `<span class="tab-act tab-rename" data-rename="${idx}" title="重命名页面">✎</span><span class="tab-act tab-del" data-del="${idx}" title="删除页面">×</span>`
-          : '';
-        return `
-          <button class="page-tab-btn ${idx === this.currentPage ? 'active' : ''}" data-pidx="${idx}" title="${idx >= 2 && this.editMode ? '双击或点击 ✎ 重命名' : this.esc(p.name)}">
-            <span class="tab-label">${this.esc(p.name)}</span>${customActions}
-          </button>
-        `;
+      this.el.pageTabs.classList.add('visible');
+      const tabsHtml = pages.map((p, idx) => {
+        const isCustom = idx >= 2;
+        const cls = `page-tab-btn${idx === this.currentPage ? ' active' : ''}${isCustom && this.editMode ? ' is-custom-editable' : ''}`;
+        const title = isCustom && this.editMode
+          ? '点击已选标签可改名；长按拖拽可排序或拖至红色区删除'
+          : this.esc(p.name);
+        return `<button type="button" class="${cls}" data-pidx="${idx}" title="${title}"><span class="tab-label">${this.esc(p.name)}</span></button>`;
       }).join('');
+      this.el.pageTabs.innerHTML = tabsHtml +
+        `<button type="button" class="page-tab-add" id="btnQuickAddTab" title="添加纯符号扩展页或新建自定义页" aria-label="添加扩展页">+</button>`;
+
+      const addBtn = document.getElementById('btnQuickAddTab');
+      if (addBtn) {
+        addBtn.addEventListener('click', () => {
+          this.haptic(0);
+          this.openAddPageSheet();
+        });
+      }
 
       this.el.pageTabs.querySelectorAll('.page-tab-btn').forEach(btn => {
         const idx = parseInt(btn.dataset.pidx, 10);
-
-        btn.addEventListener('click', (e) => {
-          const del = e.target.closest('.tab-del');
-          if (del) {
-            e.stopPropagation();
-            const delIdx = parseInt(del.dataset.del, 10);
-            this.store.removeCustomPage(delIdx);
-            this.currentPage = Math.min(this.currentPage, this.store.layout.pages.length - 1);
-            this.renderPageTabs();
-            this.renderKeypad();
-            this.updateFillNumPadBtn();
-            return;
-          }
-          const ren = e.target.closest('.tab-rename');
-          if (ren) {
-            e.stopPropagation();
-            this.startInlineRename(btn, parseInt(ren.dataset.rename, 10));
-            return;
-          }
-          if (idx !== this.currentPage) {
-            this.switchToPage(idx, idx > this.currentPage ? 'left' : 'right');
-          }
-        });
-
         if (idx >= 2 && this.editMode) {
-          btn.addEventListener('dblclick', (e) => {
-            e.stopPropagation();
-            this.startInlineRename(btn, idx);
+          this.bindCustomTabDrag(btn, idx);
+        } else {
+          btn.addEventListener('click', () => {
+            if (idx !== this.currentPage) {
+              this.haptic(0);
+              this.switchToPage(idx, idx > this.currentPage ? 'left' : 'right');
+            }
           });
         }
       });
+
+      this.updateEditBannerHint();
 
       // Update bottom-left switch button label ("更多" on numeric page, "数字" on others)
       const nextIdx = (this.currentPage + 1) % pages.length;
       this.el.btnSwitchPage.textContent = pages.length === 2
         ? (this.currentPage === 0 ? '更多' : '数字')
         : pages[nextIdx].name;
+    }
+
+    // 5A: Zero-accidental-delete custom tab interaction:
+    // - Tap inactive tab -> switch; Tap already-active custom tab (or double-click) -> inline rename
+    // - Long-press (touch ~240ms) or drag (mouse >8px) -> floating ghost pill + drag-to-reorder OR drag into red trash zone to delete (with 4.5s Undo Toast!)
+    bindCustomTabDrag(btn, idx) {
+      let pressTimer = null;
+      let dragging = false;
+      let suppressedClick = false;
+      let startX = 0, startY = 0;
+      let ghost = null;
+      let overTrash = false;
+      let dropTargetIdx = idx;
+
+      const clearHoverStyles = () => {
+        this.el.pageTabs.querySelectorAll('.drag-over-tab').forEach(el => el.classList.remove('drag-over-tab'));
+        if (this.el.tabTrashZone) this.el.tabTrashZone.classList.remove('active-hover');
+      };
+
+      const startDrag = (clientX, clientY) => {
+        if (dragging) return;
+        dragging = true;
+        suppressedClick = true;
+        this.haptic(1);
+        btn.classList.add('is-dragging');
+        if (this.el.tabTrashZone) {
+          this.el.tabTrashZone.classList.add('visible');
+          this.el.tabTrashZone.setAttribute('aria-hidden', 'false');
+        }
+        ghost = document.createElement('div');
+        ghost.className = 'tab-drag-ghost';
+        ghost.textContent = this.store.layout.pages[idx] ? this.store.layout.pages[idx].name : '';
+        ghost.style.left = clientX + 'px';
+        ghost.style.top = clientY + 'px';
+        document.body.appendChild(ghost);
+      };
+
+      const updateDrag = (clientX, clientY) => {
+        if (!dragging || !ghost) return;
+        ghost.style.left = clientX + 'px';
+        ghost.style.top = clientY + 'px';
+
+        // Check trash zone intersection
+        const trash = this.el.tabTrashZone;
+        overTrash = false;
+        if (trash) {
+          const r = trash.getBoundingClientRect();
+          if (clientX >= r.left - 8 && clientX <= r.right + 8 && clientY >= r.top - 12 && clientY <= r.bottom + 12) {
+            overTrash = true;
+          }
+          trash.classList.toggle('active-hover', overTrash);
+        }
+        ghost.classList.toggle('over-trash', overTrash);
+
+        // Check reorder target among custom tabs (idx >= 2)
+        this.el.pageTabs.querySelectorAll('.drag-over-tab').forEach(el => el.classList.remove('drag-over-tab'));
+        dropTargetIdx = idx;
+        if (!overTrash) {
+          const el = document.elementFromPoint(clientX, clientY);
+          const tab = el && el.closest ? el.closest('.page-tab-btn') : null;
+          if (tab) {
+            const tIdx = parseInt(tab.dataset.pidx, 10);
+            if (tIdx >= 2 && tIdx !== idx) {
+              dropTargetIdx = tIdx;
+              tab.classList.add('drag-over-tab');
+            }
+          }
+        }
+      };
+
+      const finishDrag = (cancelled = false) => {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+        if (!dragging) return;
+        dragging = false;
+        btn.classList.remove('is-dragging');
+        clearHoverStyles();
+        if (this.el.tabTrashZone) {
+          this.el.tabTrashZone.classList.remove('visible', 'active-hover');
+          this.el.tabTrashZone.setAttribute('aria-hidden', 'true');
+        }
+        if (ghost) { ghost.remove(); ghost = null; }
+
+        if (cancelled) return;
+        if (overTrash) {
+          this.deleteCustomPageWithUndo(idx);
+        } else if (dropTargetIdx >= 2 && dropTargetIdx !== idx) {
+          const curPageId = this.store.layout.pages[this.currentPage]?.id;
+          if (this.store.moveCustomPage(idx, dropTargetIdx)) {
+            this.currentPage = Math.max(0, this.store.layout.pages.findIndex(p => p.id === curPageId));
+            this.renderPageTabs();
+            this.renderEditPresets();
+            this.renderKeypad();
+            this.showToast('已调整分页顺序');
+          }
+        }
+      };
+
+      btn.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        suppressedClick = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        const pid = e.pointerId;
+        try { btn.setPointerCapture(pid); } catch (_) {}
+
+        if (e.pointerType !== 'mouse') {
+          pressTimer = setTimeout(() => startDrag(startX, startY), 240);
+        }
+
+        const onMove = (ev) => {
+          if (ev.pointerId !== pid) return;
+          const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+          if (!dragging) {
+            if (ev.pointerType === 'mouse' && dist > 8) {
+              startDrag(ev.clientX, ev.clientY);
+            } else if (ev.pointerType !== 'mouse' && dist > 12) {
+              // User is horizontally scrolling the tab bar before long-press fired
+              clearTimeout(pressTimer);
+              pressTimer = null;
+            }
+          }
+          if (dragging) {
+            ev.preventDefault();
+            updateDrag(ev.clientX, ev.clientY);
+          }
+        };
+
+        const cleanup = (ev, cancelled) => {
+          if (ev && ev.pointerId !== pid) return;
+          btn.removeEventListener('pointermove', onMove);
+          btn.removeEventListener('pointerup', onUp);
+          btn.removeEventListener('pointercancel', onCancel);
+          try { btn.releasePointerCapture(pid); } catch (_) {}
+          finishDrag(cancelled);
+        };
+        const onUp = (ev) => cleanup(ev, false);
+        const onCancel = (ev) => cleanup(ev, true);
+
+        btn.addEventListener('pointermove', onMove);
+        btn.addEventListener('pointerup', onUp);
+        btn.addEventListener('pointercancel', onCancel);
+      });
+
+      btn.addEventListener('click', (e) => {
+        if (suppressedClick) { suppressedClick = false; return; }
+        if (idx !== this.currentPage) {
+          this.haptic(0);
+          this.switchToPage(idx, idx > this.currentPage ? 'left' : 'right');
+        } else {
+          // Clicking the already-active custom tab in edit mode starts inline rename cleanly!
+          e.stopPropagation();
+          this.startInlineRename(btn, idx);
+        }
+      });
+
+      btn.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        this.startInlineRename(btn, idx);
+      });
+    }
+
+    deleteCustomPageWithUndo(delIdx) {
+      const removed = this.store.removeCustomPage(delIdx);
+      if (!removed) return;
+      this.haptic(1);
+      this.currentPage = Math.min(this.currentPage, this.store.layout.pages.length - 1);
+      this.renderPageTabs();
+      this.renderEditPresets();
+      this.renderKeypad();
+      this.updateFillNumPadBtn();
+      this.showToast(`已删除「${removed.name}」`, {
+        label: '撤销',
+        onClick: () => {
+          const restoredIdx = this.store.insertCustomPageAt(delIdx, removed);
+          if (restoredIdx >= 0) {
+            this.switchToPage(restoredIdx, 'left');
+            this.showToast(`已恢复分页「${removed.name}」`);
+          }
+        }
+      });
     }
 
     startInlineRename(tabBtn, pageIdx) {
@@ -1333,7 +1510,7 @@
       this.closeVariantPopover();
       this.editMode = !this.editMode;
       this.el.btnEditMode.classList.toggle('is-active', this.editMode);
-      this.el.btnEditMode.textContent = this.editMode ? '✓ 完成布局' : '🧩 自定义按键';
+      this.el.btnEditMode.textContent = this.editMode ? '✓ 完成' : '🧩 自定义';
       this.el.keypadContainer.classList.toggle('edit-mode', this.editMode);
       this.el.editBanner.classList.toggle('open', this.editMode);
       this.renderPageTabs();
@@ -1341,7 +1518,7 @@
       this.renderKeypad();
       this.updateFillNumPadBtn();
       if (this.editMode) {
-        this.showToast('拖拽非数字键可自由换位，点击可替换模块');
+        this.showToast('拖拽按键换位 · 长按自定义标签可排序或拖删');
       }
     }
 
@@ -1349,20 +1526,40 @@
       const presets = window.ModuleRegistry.PRESETS;
       const page = this.store.layout.pages[this.currentPage];
       const active = page ? (page.presetId || (this.currentPage === 0 ? this.store.layout.activePreset : '')) : '';
-      this.el.presetStrip.innerHTML = Object.entries(presets).map(([id, p]) => `
-        <button class="preset-pill ${active === id ? 'active' : ''}" data-preset="${id}" title="${this.esc(p.desc)}">${this.esc(p.name)}</button>
-      `).join('');
+      this.el.presetStrip.innerHTML = Object.entries(presets).map(([id, p]) => {
+        const addedIdx = p.isSymbolPack ? this.store.findPresetPageIndex(id) : -1;
+        const isCurrent = active === id;
+        const label = p.isSymbolPack
+          ? (addedIdx >= 0 ? `✓ ${p.name}` : `+ ${p.name}`)
+          : p.name;
+        return `<button type="button" class="preset-pill ${isCurrent ? 'active' : ''}" data-preset="${id}" title="${this.esc(p.desc)}">${this.esc(label)}</button>`;
+      }).join('');
 
       this.el.presetStrip.querySelectorAll('.preset-pill').forEach(btn => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.preset;
+          const preset = presets[id];
+          if (!preset) return;
+          // 1A: Pure-symbol packs append cleanly after 数字/更多 when user is on Page 0/1 (never overwrite core pages!)
+          if (preset.isSymbolPack && this.currentPage < 2) {
+            const existingIdx = this.store.findPresetPageIndex(id);
+            if (existingIdx >= 0) {
+              this.switchToPage(existingIdx, 'left');
+              this.showToast(`已切换到「${preset.name}」（纯符号页）`);
+              return;
+            }
+            const newIdx = this.store.addPresetPage(id);
+            this.switchToPage(newIdx, 'left');
+            this.showToast(`已添加纯符号页「${preset.name}」到标签栏后`);
+            return;
+          }
           this.store.applyPreset(id, this.currentPage);
           this.renderEditPresets();
           this.renderPageTabs();
           this.renderKeypad('left');
           this.updateFillNumPadBtn();
           const curName = this.store.layout.pages[this.currentPage].name;
-          this.showToast(`已将「${presets[id].name}」应用到「${curName}」（其他页面已保留）`);
+          this.showToast(`已将「${preset.name}」应用到「${curName}」`);
         });
       });
     }
@@ -1747,11 +1944,266 @@
       });
     }
 
-    openThemeStudioSheet() {
-      this.openSheet('🎨 皮肤与动效工坊（实验版）', '', () => this.renderThemeStudioBody());
+    // 1A: Add Pure-Symbol Extension Page (or Blank Custom Page) Sheet
+    openAddPageSheet() {
+      this.openSheet('添加符号扩展页', '', () => {
+        const presets = window.ModuleRegistry.PRESETS;
+        const packs = Object.entries(presets).filter(([, p]) => p.isSymbolPack);
+        this.el.sheetBody.innerHTML = `
+          <div class="pack-list">
+            ${packs.map(([id, p]) => {
+              const existIdx = this.store.findPresetPageIndex(id);
+              return `
+                <button type="button" class="pack-card" data-pack="${id}">
+                  <div>
+                    <div class="pack-card-title">${this.esc(p.name)}</div>
+                    <div class="pack-card-preview">${this.esc(p.preview || '')}</div>
+                    <div class="io-option-desc">${this.esc(p.desc)}</div>
+                  </div>
+                  <span class="pack-card-badge ${existIdx >= 0 ? 'added' : ''}">${existIdx >= 0 ? '已添加 · 打开' : '+ 添加'}</span>
+                </button>
+              `;
+            }).join('')}
+            <button type="button" class="pack-card" data-pack="__blank__">
+              <div>
+                <div class="pack-card-title">＋ 新建空白自定义页</div>
+                <div class="io-option-desc">30 格空白画布，可自由拼装任意符号，或点「⊞ 填数字键盘」自行组装混合页</div>
+              </div>
+              <span class="pack-card-badge">新建</span>
+            </button>
+          </div>
+          <div class="pack-tip">💡 所有扩展页均为 30 格纯符号设计，会自动添加到「数字 / 更多」后面；如需在任意页加入数字键盘，点击「🧩 自定义」→「⊞ 填数字键盘」即可自由组装。</div>
+        `;
+
+        this.el.sheetBody.querySelectorAll('.pack-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const id = card.dataset.pack;
+            this.haptic(1);
+            if (id === '__blank__') {
+              const name = '模块页 ' + (this.store.layout.pages.length - 1);
+              const newIdx = this.store.addCustomPage(name);
+              this.closeSheet();
+              if (!this.editMode) this.toggleEditMode();
+              this.switchToPage(newIdx, 'left');
+              this.showToast(`已新建「${name}」，点当前标签可改名，长按可拖删`);
+              return;
+            }
+            const existIdx = this.store.findPresetPageIndex(id);
+            if (existIdx >= 0) {
+              this.closeSheet();
+              this.switchToPage(existIdx, 'left');
+              this.showToast(`已切换到「${presets[id].name}」`);
+              return;
+            }
+            const newIdx = this.store.addPresetPage(id);
+            this.closeSheet();
+            this.switchToPage(newIdx, 'left');
+            this.showToast(`已将纯符号页「${presets[id].name}」添加到标签栏后`);
+          });
+        });
+      });
     }
 
-    renderThemeStudioBody() {
+    // 4A: Upgraded Export / Backup Sheet (Save File with Real Path + Native Share + Copy JSON)
+    openExportSheet() {
+      const json = this.store.exportJSON();
+      const filename = '高级计算器-自定义模块布局.json';
+      const isAndroid = !!(window.AndroidBridge && typeof window.AndroidBridge.exportTextFile === 'function');
+      this.openSheet('导出 / 备份自定义布局', '', () => {
+        this.el.sheetBody.innerHTML = `
+          <div class="io-option-list">
+            <button type="button" class="io-option-card" id="ioSaveFile">
+              <div>
+                <div class="io-option-title">💾 保存为 JSON 文件</div>
+                <div class="io-option-desc">${isAndroid ? '自选手机文件夹保存，完成后将明确显示保存目录与文件名' : '下载 JSON 配置文件到系统「下载」文件夹'}</div>
+              </div>
+              <span class="pack-card-badge">推荐</span>
+            </button>
+            <button type="button" class="io-option-card" id="ioShareText">
+              <div>
+                <div class="io-option-title">📤 直接分享配置（微信 / QQ / 备忘录）</div>
+                <div class="io-option-desc">调用系统原生分享面板直接发送备份，免去翻找文件夹</div>
+              </div>
+              <span class="pack-card-badge">分享</span>
+            </button>
+            <button type="button" class="io-option-card" id="ioCopyJson">
+              <div>
+                <div class="io-option-title">📋 复制配置文本（JSON）</div>
+                <div class="io-option-desc">复制到剪贴板，在其他设备点「导入 → 粘贴文本」即可秒还原</div>
+              </div>
+              <span class="pack-card-badge">复制</span>
+            </button>
+          </div>
+        `;
+
+        document.getElementById('ioSaveFile').addEventListener('click', () => {
+          this.haptic(0);
+          if (isAndroid) {
+            try {
+              window.AndroidBridge.exportTextFile(filename, json);
+              return;
+            } catch (_) {}
+          }
+          const blob = new Blob([json], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+          this.showExportSavedSheet(`浏览器默认「下载」目录 / ${filename}`);
+        });
+
+        document.getElementById('ioShareText').addEventListener('click', async () => {
+          this.haptic(0);
+          if (window.AndroidBridge && typeof window.AndroidBridge.shareTextFile === 'function') {
+            try {
+              window.AndroidBridge.shareTextFile(filename, json);
+              this.closeSheet();
+              return;
+            } catch (_) {}
+          }
+          if (navigator.share) {
+            try {
+              await navigator.share({ title: filename, text: json });
+              this.closeSheet();
+              return;
+            } catch (_) {}
+          }
+          this.copyText(json);
+          this.showToast('当前环境不支持系统分享，已为你复制到剪贴板');
+        });
+
+        document.getElementById('ioCopyJson').addEventListener('click', () => {
+          this.haptic(1);
+          this.copyText(json);
+          this.closeSheet();
+          this.showToast('已复制 JSON 配置文本，可发给其他设备粘贴导入');
+        });
+      });
+    }
+
+    showExportSavedSheet(savedPath) {
+      const json = this.store.exportJSON();
+      const filename = '高级计算器-自定义模块布局.json';
+      const displayPath = savedPath || `所选目录 / ${filename}`;
+      this.openSheet('导出成功', '', () => {
+        this.el.sheetBody.innerHTML = `
+          <div class="io-path-card">
+            <div class="io-path-label">✓ 文件已保存至</div>
+            <div class="io-path-val">${this.esc(displayPath)}</div>
+          </div>
+          <div class="io-option-list">
+            <button type="button" class="io-option-card" id="ioSavedCopy">
+              <div>
+                <div class="io-option-title">📋 顺便复制配置文本</div>
+                <div class="io-option-desc">方便直接粘贴给微信 / 备忘录或其他设备</div>
+              </div>
+              <span class="pack-card-badge">复制</span>
+            </button>
+          </div>
+        `;
+        document.getElementById('ioSavedCopy').addEventListener('click', () => {
+          this.haptic(1);
+          this.copyText(json);
+          this.closeSheet();
+        });
+      });
+    }
+
+    // 4A: Upgraded Import Sheet (Pick JSON File + Paste JSON Text)
+    openImportSheet() {
+      this.openSheet('导入布局配置', '', () => {
+        this.el.sheetBody.innerHTML = `
+          <div class="io-option-list">
+            <button type="button" class="io-option-card" id="ioPickFile">
+              <div>
+                <div class="io-option-title">📂 从本地 JSON 文件导入</div>
+                <div class="io-option-desc">选择之前保存的「高级计算器-自定义模块布局.json」文件</div>
+              </div>
+              <span class="pack-card-badge">选文件</span>
+            </button>
+          </div>
+          <div class="io-paste-box">
+            <div class="studio-section-title" style="margin:6px 0 0"><span>📋 或直接粘贴配置文本（JSON）</span></div>
+            <textarea class="io-paste-textarea" id="ioPasteInput" placeholder='粘贴分享或复制的 {"version": 1, "pages": [...]} 配置内容...'></textarea>
+            <div class="io-paste-actions">
+              <button type="button" class="edit-chip" id="ioPasteClip">从剪贴板读取</button>
+              <button type="button" class="edit-chip is-highlight" id="ioApplyPaste">确认导入</button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('ioPickFile').addEventListener('click', () => {
+          this.el.importFileInput.click();
+        });
+
+        const textarea = document.getElementById('ioPasteInput');
+        document.getElementById('ioPasteClip').addEventListener('click', async () => {
+          try {
+            if (navigator.clipboard && navigator.clipboard.readText) {
+              const txt = await navigator.clipboard.readText();
+              if (txt) { textarea.value = txt; this.showToast('已读取剪贴板内容'); return; }
+            }
+          } catch (_) {}
+          textarea.focus();
+          this.showToast('请在输入框内长按选择「粘贴」');
+        });
+
+        document.getElementById('ioApplyPaste').addEventListener('click', () => {
+          const raw = (textarea.value || '').trim();
+          if (!raw) { this.showToast('请先粘贴 JSON 配置文本'); return; }
+          try {
+            this.store.importJSON(raw);
+            this.currentPage = 0;
+            this.renderEditPresets();
+            this.renderPageTabs();
+            this.renderKeypad();
+            this.updateFillNumPadBtn();
+            this.closeSheet();
+            this.showToast('已成功从文本导入自定义布局');
+          } catch (err) {
+            this.showToast('导入失败：' + err.message);
+          }
+        });
+      });
+    }
+
+    // 3A: Unified Settings Sheet (Segmented Tabs: 皮肤与动效 | 使用说明; no "实验版")
+    openSettingsSheet(initialTab = 'theme') {
+      this._settingsTab = initialTab;
+      this.openSheet('设置', '', () => this.renderSettingsBody());
+    }
+
+    renderSettingsBody() {
+      const tab = this._settingsTab || 'theme';
+      const segHtml = `
+        <div class="settings-tabs" role="tablist">
+          <button type="button" class="settings-tab-btn ${tab === 'theme' ? 'active' : ''}" data-stab="theme" role="tab">🎨 皮肤与动效</button>
+          <button type="button" class="settings-tab-btn ${tab === 'help' ? 'active' : ''}" data-stab="help" role="tab">📖 使用说明</button>
+        </div>
+        <div id="settingsTabContent"></div>
+      `;
+      this.el.sheetBody.innerHTML = segHtml;
+
+      this.el.sheetBody.querySelectorAll('.settings-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.haptic(0);
+          this._settingsTab = btn.dataset.stab;
+          this.renderSettingsBody();
+        });
+      });
+
+      const box = document.getElementById('settingsTabContent');
+      if (tab === 'help') {
+        this.renderHelpContent(box);
+      } else {
+        this.renderThemeStudioBody(box);
+      }
+    }
+
+    renderThemeStudioBody(container) {
+      const target = container || this.el.sheetBody;
       const themes = window.FX_THEMES || [];
       const s = this.settings;
 
@@ -1767,7 +2219,7 @@
         </button>
       `).join('');
 
-      this.el.sheetBody.innerHTML = `
+      target.innerHTML = `
         <div class="studio-section-title">
           <span>精选主题皮肤（共 ${themes.length} 套）</span>
           <span style="font-weight:400;opacity:.75">即时生效</span>
@@ -1794,14 +2246,14 @@
         </div>
       `;
 
-      this.el.sheetBody.querySelectorAll('.theme-card').forEach(card => {
+      target.querySelectorAll('.theme-card').forEach(card => {
         card.addEventListener('click', () => {
           const id = card.dataset.themeId;
           this.settings.theme = id;
           this.saveSettings();
           this.applyTheme();
           this.haptic(1);
-          this.renderThemeStudioBody();
+          this.renderThemeStudioBody(target);
           const meta = window.getThemeMeta(id);
           this.showToast(`已切换皮肤「${meta.name}」`);
         });
@@ -1813,7 +2265,7 @@
           this.settings.acBlocks = !(this.settings.acBlocks !== false);
           this.saveSettings();
           this.haptic(0);
-          this.renderThemeStudioBody();
+          this.renderThemeStudioBody(target);
         });
       }
 
@@ -1824,52 +2276,50 @@
           this.saveSettings();
           this.applyFXSettings();
           this.haptic(0);
-          this.renderThemeStudioBody();
+          this.renderThemeStudioBody(target);
         });
       }
     }
 
-    openHelpSheet() {
-      this.openSheet('使用说明', '', () => {
-        this.el.sheetBody.innerHTML = `
-          <div class="help-section">
-            <h4>1. 二维数学公式编辑与高精度计算</h4>
-            <ul>
-              <li>内置 <b>BigInt 任意精度引擎</b>（内部 76 位保护精度），杜绝 0.1+0.2 浮点误差，最高支持 <b>80 位有效数字</b>（点击精度胶囊随时切换）。</li>
-              <li>同时支持精确分数、根式化简与特殊角精确值（如 sin(60°) = √3/2）。</li>
-              <li>点击公式任意位置或使用 <span class="kbd">←</span> <span class="kbd">→</span> 移动光标进出分数、指数与根号。</li>
-            </ul>
-          </div>
-          <div class="help-section">
-            <h4>2. 智能 AC 清空 & 右下角三角 ◢ 扩展键</h4>
-            <p>算完结果后，键盘右上角 <b>⌫</b> 会自动变身为 <b>AC</b> 方便一键清空开始新题（点击公式栏或光标键立即切回退格）；编辑途中也可随时点击键盘上方右侧的 <b>AC</b> 胶囊一键清空，长按 <b>⌫</b> 支持连续退格。</p>
-            <p>带右下角小三角的按键（如 <b>□²</b>、<b>√□</b>、<b>□/□</b>、<b>x°</b>），<b>长按</b>或<b>鼠标右键</b>可弹出扩展菜单（如立方、任意次幂、n次方根、带分数）。</p>
-          </div>
-          <div class="help-section">
-            <h4>3. 方程、不等式、求导、拉普拉斯变换与微分方程</h4>
-            <ul>
-              <li><b>方程求解</b>：输入含 = 的方程（如 x²-2x-1=0、e^x=10）直接求精确根与高精度小数。</li>
-              <li><b>方程组/不等式组与连不等式</b>：点击 <b>换行</b>（或 <span class="kbd">Shift+Enter</span>）输入多行方程/不等式，也支持单行连不等式（如 1 &lt; x ≤ 5）与分式不等式。</li>
-              <li><b>拉普拉斯正/逆变换</b>：在「更多」或「信号与微分」方案中点击 <b>ℒ</b> / <b>ℒ⁻¹</b>，支持频率平移、部分分式展开、重极点与二阶欠阻尼逆变换。</li>
-              <li><b>常微分方程（ODE &amp; IVP）</b>：输入一阶/二阶常系数微分方程（如 y''+2y'+5y=0），用 <b>换行</b> 附加 y(0)=1、y'(0)=1 自动求初值问题解析特解。</li>
-              <li><b>符号求导与 S⇔D 切换</b>：点击 <b>()'</b> 自动求导并化简；结果栏支持 <b>S⇔D</b> 切换精确值/小数主显示与一键科学计数法。</li>
-            </ul>
-          </div>
-          <div class="help-section">
-            <h4>4. 非数字按键完全模块化自定义</h4>
-            <ul>
-              <li>点击 <b>🧩 自定义按键</b> 进入布局编辑模式（12 个核心数字键保持固定锚点，其余所有按键均可自由调整）。</li>
-              <li><b>拖拽换位</b>：按住任意非数字键拖到目标位置即可互换。</li>
-              <li><b>点击替换</b>：点击任意非数字槽位，从 65+ 内置模块库选取，或在「自定义宏」中创建/删除专属快捷按钮。</li>
-              <li>支持一键切换场景方案（经典、信号与微分、高数微积分、方程、概率数论、工程）、新增自定义分页，以及 JSON 导出/导入备份。</li>
-            </ul>
-          </div>
-          <div class="help-section">
-            <h4>5. 实体键盘快捷键与剪贴板</h4>
-            <p>支持直接键入与 <span class="kbd">Ctrl+V</span> 粘贴公式；<span class="kbd">Enter</span> 计算，<span class="kbd">Shift+Enter</span> 换行，<span class="kbd">Esc</span> 清空，<span class="kbd">Ctrl+Z</span> / <span class="kbd">Ctrl+Y</span> 撤销/重做（误清可撤回），<span class="kbd">↑</span> <span class="kbd">↓</span> 在分子分母与多行间跳转，<span class="kbd">^</span> 插入指数。</p>
-          </div>
-        `;
-      });
+    renderHelpContent(container) {
+      const target = container || this.el.sheetBody;
+      target.innerHTML = `
+        <div class="help-section">
+          <h4>1. 二维数学公式编辑与高精度计算</h4>
+          <ul>
+            <li>内置 <b>BigInt 任意精度引擎</b>（内部 76 位保护精度），杜绝 0.1+0.2 浮点误差，最高支持 <b>80 位有效数字</b>（点击精度胶囊随时切换）。</li>
+            <li>同时支持精确分数、根式化简与特殊角精确值（如 sin(60°) = √3/2）。</li>
+            <li>点击公式任意位置或使用 <span class="kbd">←</span> <span class="kbd">→</span> 移动光标进出分数、指数与根号。</li>
+          </ul>
+        </div>
+        <div class="help-section">
+          <h4>2. 智能 AC 清空 &amp; 右下角三角 ◢ 扩展键</h4>
+          <p>算完结果后，键盘右上角 <b>⌫</b> 会自动变身为 <b>AC</b> 方便一键清空开始新题（点击公式栏或光标键立即切回退格）；编辑途中也可随时点击键盘上方右侧的 <b>AC</b> 胶囊一键清空，误清可点 <b>↩</b> 撤回。</p>
+          <p>带右下角小三角的按键（如 <b>□²</b>、<b>√□</b>、<b>□/□</b>、<b>x°</b>），<b>长按</b>或<b>鼠标右键</b>可弹出扩展菜单（如立方、任意次幂、n次方根、带分数）。</p>
+        </div>
+        <div class="help-section">
+          <h4>3. 方程、不等式、求导、拉普拉斯变换与微分方程</h4>
+          <ul>
+            <li><b>方程与不等式</b>：支持一元一次/二次/超越方程、多行方程组、分式不等式与单行连不等式（如 1 &lt; x ≤ 5）。</li>
+            <li><b>拉普拉斯正/逆变换</b>：在「信号与微分」纯符号页点击 <b>ℒ</b> / <b>ℒ⁻¹</b>，支持频率平移、部分分式展开与二阶欠阻尼逆变换。</li>
+            <li><b>常微分方程（ODE &amp; IVP）</b>：输入一/二阶常系数微分方程（如 y''+2y'+5y=0），用 <b>换行</b> 附加 y(0)=1、y'(0)=1 自动求解析特解。</li>
+            <li><b>符号求导与 S⇔D 切换</b>：点击 <b>()'</b> 自动求导化简；结果栏支持 <b>S⇔D</b> 切换精确值/小数主显示与科学计数法。</li>
+          </ul>
+        </div>
+        <div class="help-section">
+          <h4>4. 纯符号扩展页与模块化自定义</h4>
+          <ul>
+            <li>点击「数字 / 更多」标签栏末尾的 <b>＋</b> 可一键追加 30 格纯符号专业页（信号与微分、高数微积分、方程与不等式、概率与数论、工程计算）或新建空白页。</li>
+            <li>点击 <b>🧩 自定义</b> 进入编辑模式：拖拽按键换位、点击槽位替换模块，点 <b>⊞ 填数字键盘</b> 可为任意页一键混装数字键盘。</li>
+            <li><b>自定义分页管理（防误触）</b>：点击已选中的自定义标签可直接改名；<b>长按自定义标签并拖动</b>可左右排序，拖入顶部红色删除区松手即删除（支持 4 秒内一键撤销）。</li>
+            <li>点击 <b>导出 / 导入</b> 支持保存 JSON 文件（显示具体保存路径）、直接系统分享给微信/备忘录，以及复制/粘贴文本跨设备迁移布局。</li>
+          </ul>
+        </div>
+        <div class="help-section">
+          <h4>5. 实体键盘快捷键与剪贴板</h4>
+          <p>支持直接键入与 <span class="kbd">Ctrl+V</span> 粘贴公式；<span class="kbd">Enter</span> 计算，<span class="kbd">Shift+Enter</span> 换行，<span class="kbd">Esc</span> 清空，<span class="kbd">Ctrl+Z</span> / <span class="kbd">Ctrl+Y</span> 撤销/重做，<span class="kbd">↑</span> <span class="kbd">↓</span> 在分子分母与多行间跳转，<span class="kbd">^</span> 插入指数。</p>
+        </div>
+      `;
     }
   }
 
@@ -1885,10 +2335,14 @@
       if (app.editMode) { app.toggleEditMode(); return true; }
       return false;
     };
-    window.onAndroidExportResult = (ok, errMsg) => {
+    window.onAndroidExportResult = (ok, info) => {
       const app = window.calcApp;
       if (!app) return;
-      app.showToast(ok ? '布局配置已导出为 JSON' : ('导出失败：' + (errMsg || '请重试')));
+      if (ok) {
+        app.showExportSavedSheet(info || '所选目录 / 高级计算器-自定义模块布局.json');
+      } else {
+        app.showToast('导出失败：' + (info || '请重试'));
+      }
     };
     // Register PWA Service Worker only on HTTP(S) origins (keeps local file:// completely zero-error)
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {

@@ -7,6 +7,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -14,6 +15,8 @@ import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
+import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.Window;
@@ -233,11 +236,12 @@ public class MainActivity extends Activity {
             String payload = pendingExportContent;
             pendingExportContent = null;
             if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null && payload != null) {
-                try (OutputStream os = getContentResolver().openOutputStream(data.getData())) {
+                Uri targetUri = data.getData();
+                try (OutputStream os = getContentResolver().openOutputStream(targetUri)) {
                     if (os != null) {
                         os.write(payload.getBytes(StandardCharsets.UTF_8));
                         os.flush();
-                        notifyExportResult(true, "");
+                        notifyExportResult(true, resolveDisplayPath(targetUri));
                     } else {
                         notifyExportResult(false, "无法打开目标文件");
                     }
@@ -248,6 +252,43 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    private String resolveDisplayPath(Uri uri) {
+        if (uri == null) return "";
+        String displayName = "";
+        try (Cursor c = getContentResolver().query(uri, new String[]{ OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0) displayName = c.getString(idx);
+            }
+        } catch (Exception ignored) {}
+
+        try {
+            if (DocumentsContract.isDocumentUri(this, uri)) {
+                String docId = DocumentsContract.getDocumentId(uri);
+                if (docId != null) {
+                    if (docId.startsWith("primary:")) {
+                        String rel = docId.substring("primary:".length());
+                        if (!rel.isEmpty()) return "手机存储 / " + rel.replace("/", " / ");
+                    } else if (docId.startsWith("raw:")) {
+                        String raw = docId.substring("raw:".length());
+                        raw = raw.replaceFirst("^/storage/emulated/0/", "手机存储 / ");
+                        return raw.replace("/", " / ");
+                    } else if (docId.contains(":")) {
+                        String[] parts = docId.split(":", 2);
+                        if (parts.length == 2 && !parts[1].isEmpty() && !parts[1].matches("^\\d+$")) {
+                            return parts[0] + " / " + parts[1].replace("/", " / ");
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+
+        if (displayName != null && !displayName.isEmpty()) {
+            return "所选目录 / " + displayName;
+        }
+        return uri.getLastPathSegment() != null ? uri.getLastPathSegment() : "";
     }
 
     private void handleBackNavigation(final boolean useFinish) {
@@ -357,6 +398,23 @@ public class MainActivity extends Activity {
                     } catch (Exception e) {
                         pendingExportContent = null;
                         notifyExportResult(false, e.getMessage());
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void shareTextFile(final String filename, final String content) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent send = new Intent(Intent.ACTION_SEND);
+                        send.setType("text/plain");
+                        send.putExtra(Intent.EXTRA_SUBJECT, (filename != null && !filename.isEmpty()) ? filename : "高级计算器-自定义模块布局.json");
+                        send.putExtra(Intent.EXTRA_TEXT, content == null ? "" : content);
+                        startActivity(Intent.createChooser(send, "分享布局配置"));
+                    } catch (Exception ignored) {
                     }
                 }
             });

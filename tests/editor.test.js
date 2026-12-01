@@ -211,4 +211,38 @@ test('moveUp / moveDown navigates between fraction num/den and multi-line rows',
   assert.strictEqual(e.toExprString(), 'x+y=50\nx-y=19');
 });
 
-console.log(`\nCompleted: ${passed} two-step editor tests passed.`);
+test('Pure-symbol preset packs have 30 valid slots and zero locked numeric pad', () => {
+  const ModuleRegistry = require('../src/modules/registry');
+  const packs = Object.entries(ModuleRegistry.PRESETS).filter(([, p]) => p.isSymbolPack);
+  assert.strictEqual(packs.length, 5);
+  for (const [id, preset] of packs) {
+    const tpl = preset.getSlots(2);
+    assert.strictEqual(tpl.hasNumericCore, false, `${id} should be pure-symbol without numeric core`);
+    assert.strictEqual(tpl.slots.length, 30, `${id} should have 30 slots`);
+    for (const modId of tpl.slots) {
+      assert.ok(ModuleRegistry.CATALOG[modId], `${id} references unknown module ${modId}`);
+      assert.ok(!ModuleRegistry.CATALOG[modId].locked, `${id} should not contain locked numeric key ${modId}`);
+    }
+  }
+});
+
+test('ModuleStore supports adding preset pages, reordering custom tabs, and undo-restoring deleted tabs', () => {
+  const ModuleRegistry = require('../src/modules/registry');
+  const store = new ModuleRegistry.ModuleStore();
+  const idxSig = store.addPresetPage('signals');
+  const idxCalc = store.addPresetPage('calculus');
+  assert.strictEqual(idxSig, 2);
+  assert.strictEqual(idxCalc, 3);
+  assert.strictEqual(store.findPresetPageIndex('signals'), 2);
+  assert.strictEqual(store.moveCustomPage(3, 2), true);
+  assert.strictEqual(store.layout.pages[2].presetId, 'calculus');
+  assert.strictEqual(store.layout.pages[3].presetId, 'signals');
+  const removed = store.removeCustomPage(2);
+  assert.strictEqual(removed.presetId, 'calculus');
+  assert.strictEqual(store.layout.pages.length, 3);
+  const restoredIdx = store.insertCustomPageAt(2, removed);
+  assert.strictEqual(restoredIdx, 2);
+  assert.strictEqual(store.layout.pages[2].presetId, 'calculus');
+});
+
+console.log(`\nCompleted: ${passed} editor & module registry tests passed.`);

@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const ROOT = __dirname;
 const template = fs.readFileSync(path.join(ROOT, 'src/index.template.html'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'src/ui/styles.css'), 'utf8');
