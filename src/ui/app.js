@@ -19,6 +19,32 @@
 
   const EXAMPLES = [
     {
+      group: '拉普拉斯变换与微分方程（特别版）',
+      items: [
+        { name: '阻尼振荡正变换', code: 'ℒ(e⁻²ᵗ·sin(3t))', build: (e) => {
+          e.insertFn('ℒ'); e.insertTemplate('expBase', { base: 'e' }); e.insertText('-2t'); e.moveRight();
+          e.insertChar('×'); e.insertFn('sin'); e.insertText('3t');
+        }},
+        { name: '二阶欠阻尼逆变换', code: 'ℒ⁻¹((2s+7)/(s²+4s+13))', build: (e) => {
+          e.insertFn('ℒ⁻¹'); e.insertTemplate('frac'); e.insertText('2s+7'); e.moveRight();
+          e.insertChar('s'); e.insertTemplate('pow2'); e.insertText('+4s+13');
+        }},
+        { name: '三阶部分分式逆变换', code: 'ℒ⁻¹(1/(s(s²+1)))', build: (e) => {
+          e.insertFn('ℒ⁻¹'); e.insertTemplate('frac'); e.insertChar('1'); e.moveRight();
+          e.insertText('s(s'); e.insertTemplate('pow2'); e.insertText('+1)');
+        }},
+        { name: '二阶阻尼振动初值问题', code: "y''+2y'+5y=0\ny(0)=1\ny'(0)=1", build: (e) => {
+          e.insertText("y''+2y'+5y=0"); e.insertNewline(); e.insertText('y(0)=1'); e.insertNewline(); e.insertText("y'(0)=1");
+        }},
+        { name: '简谐共振微分方程', code: "y'' + 4y = sin(2x)", build: (e) => {
+          e.insertText("y''+4y="); e.insertFn('sin'); e.insertText('2x');
+        }},
+        { name: '一阶线性初值问题', code: "y' + 2y = 4\ny(0) = 5", build: (e) => {
+          e.insertText("y'+2y=4"); e.insertNewline(); e.insertText('y(0)=5');
+        }}
+      ]
+    },
+    {
       group: '高精度算术与分数',
       items: [
         { name: '消除浮点误差', code: '0.1 + 0.2', build: (e) => e.insertText('0.1+0.2') },
@@ -869,6 +895,9 @@
       if (res.kind === 'equation' && Array.isArray(res.roots) && res.roots.length > 0 && res.roots[0].decimal) {
         return res.roots[0].decimal;
       }
+      if (['laplace', 'ilaplace', 'ode'].includes(res.kind) && res.exactText) {
+        return res.exactText.replace(/^[a-zA-Z]+\([a-zA-Z]+\)\s*=\s*/, '');
+      }
       if (res.decimalText && !res.decimalText.includes('\n') && !res.decimalText.includes('：')) {
         return res.decimalText.replace(/^[a-zA-Z][₀-₉\d]*\s*[=≈]\s*/, '');
       }
@@ -883,13 +912,16 @@
         inequality: '不等式解集',
         derivative: '符号求导结果',
         symbolic: '符号化简结果',
+        laplace: '拉普拉斯变换 F(s)',
+        ilaplace: '拉普拉斯逆变换 f(t)',
+        ode: '微分方程解析解',
         boolean: '真值判定',
         multi: '多行计算结果'
       };
       const badge = kindLabels[res.kind] || '计算结果';
 
       // Determine if scientific notation toggle or S<=>D toggle applies
-      const canSci = !!(res.value || (res.decimalText && /\d/.test(res.decimalText) && !['symbolic', 'derivative', 'inequality'].includes(res.kind)));
+      const canSci = !!(res.value || (res.decimalText && /\d/.test(res.decimalText) && !['symbolic', 'derivative', 'inequality', 'laplace', 'ilaplace', 'ode'].includes(res.kind)));
       const canSD = res.kind === 'numeric' && !!res.decimalText && res.decimalText !== res.exactText;
 
       let displayExactText = res.exactText;
