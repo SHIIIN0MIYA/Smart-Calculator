@@ -37,6 +37,8 @@ if (-not $SkipTests) {
         if ($LASTEXITCODE -ne 0) { throw "math.test.js failed" }
         node tests/editor.test.js
         if ($LASTEXITCODE -ne 0) { throw "editor.test.js failed" }
+        node tests/calculus_ext.test.js
+        if ($LASTEXITCODE -ne 0) { throw "calculus_ext.test.js failed" }
     } finally {
         Pop-Location
     }
