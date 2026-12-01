@@ -270,7 +270,7 @@
     },
     signals: {
       name: '信号与微分',
-      desc: '专为拉普拉斯正逆变换与一/二阶微分方程打造的特别版方案（保留数字区）',
+      desc: '专为拉普拉斯正逆变换与一/二阶微分方程打造的预设方案（保留数字区）',
       getSlots() {
         return {
           hasNumericCore: true,

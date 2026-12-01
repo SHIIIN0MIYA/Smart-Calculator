@@ -170,4 +170,45 @@ test('sin(|) -> backspace removes empty auto-paired () together cleanly', () => 
   assert.strictEqual(e.toExprString(), 'sin');
 });
 
+test('Undo / Redo restores formula tree and cursor after edit or accidental clear', () => {
+  const e = new FormulaEditor();
+  e.recordUndo();
+  e.insertTemplate('frac');
+  e.insertText('12');
+  e.moveRight();
+  e.insertText('34');
+  const beforeClear = e.toExprString();
+  e.recordUndo();
+  e.clear();
+  assert.strictEqual(e.isEmpty(), true);
+  assert.strictEqual(e.canUndo(), true);
+  assert.strictEqual(e.undo(), true);
+  assert.strictEqual(e.toExprString(), beforeClear);
+  assert.strictEqual(e.canRedo(), true);
+  assert.strictEqual(e.redo(), true);
+  assert.strictEqual(e.isEmpty(), true);
+});
+
+test('moveUp / moveDown navigates between fraction num/den and multi-line rows', () => {
+  const e = new FormulaEditor();
+  e.insertTemplate('frac');
+  e.insertText('1');
+  assert.strictEqual(e.moveDown(), true);
+  e.insertText('2');
+  assert.strictEqual(e.moveUp(), true);
+  e.insertText('5');
+  assert.strictEqual(e.toExprString(), '((15)/(2))');
+
+  e.clear();
+  e.insertText('x+y=5');
+  e.insertNewline();
+  e.insertText('x-y=1');
+  assert.strictEqual(e.moveUp(), true);
+  e.insertChar('0');
+  assert.strictEqual(e.toExprString(), 'x+y=50\nx-y=1');
+  assert.strictEqual(e.moveDown(), true);
+  e.insertChar('9');
+  assert.strictEqual(e.toExprString(), 'x+y=50\nx-y=19');
+});
+
 console.log(`\nCompleted: ${passed} two-step editor tests passed.`);

@@ -19,7 +19,97 @@
 
   class FormulaEditor {
     constructor() {
+      this.undoStack = [];
+      this.redoStack = [];
+      this.maxHistory = 50;
       this.clear();
+    }
+
+    _getCursorPath() {
+      const steps = [];
+      let slot = this.cursor.slot;
+      while (slot && slot.parentSlot && slot.parentNode) {
+        const pSlot = slot.parentSlot;
+        const pNode = slot.parentNode;
+        const itemIdx = pSlot.items.indexOf(pNode);
+        const childIdx = pNode.slots.indexOf(slot);
+        steps.unshift([itemIdx, childIdx]);
+        slot = pSlot;
+      }
+      const lineIdx = Math.max(0, this.lines.indexOf(slot));
+      return { lineIdx, steps, index: this.cursor.index };
+    }
+
+    _restoreCursorPath(path) {
+      if (!path) return;
+      let slot = this.lines[Math.min(path.lineIdx || 0, this.lines.length - 1)] || this.lines[0];
+      for (const [itemIdx, childIdx] of (path.steps || [])) {
+        const item = slot.items[itemIdx];
+        if (!item || !item.slots || !item.slots[childIdx]) break;
+        slot = item.slots[childIdx];
+      }
+      this.cursor = {
+        slot,
+        index: Math.max(0, Math.min(path.index || 0, slot.items.length))
+      };
+    }
+
+    recordUndo() {
+      const snap = {
+        state: this.exportState(),
+        cursor: this._getCursorPath(),
+        sig: JSON.stringify(this.exportState())
+      };
+      const top = this.undoStack[this.undoStack.length - 1];
+      if (top && top.sig === snap.sig) {
+        top.cursor = snap.cursor;
+        return;
+      }
+      this.undoStack.push(snap);
+      if (this.undoStack.length > this.maxHistory) {
+        this.undoStack.shift();
+      }
+      this.redoStack.length = 0;
+    }
+
+    canUndo() {
+      return this.undoStack.length > 0;
+    }
+
+    canRedo() {
+      return this.redoStack.length > 0;
+    }
+
+    undo() {
+      if (this.undoStack.length === 0) return false;
+      this.redoStack.push({
+        state: this.exportState(),
+        cursor: this._getCursorPath(),
+        sig: JSON.stringify(this.exportState())
+      });
+      if (this.redoStack.length > this.maxHistory) {
+        this.redoStack.shift();
+      }
+      const prev = this.undoStack.pop();
+      this.importState(prev.state);
+      this._restoreCursorPath(prev.cursor);
+      return true;
+    }
+
+    redo() {
+      if (this.redoStack.length === 0) return false;
+      this.undoStack.push({
+        state: this.exportState(),
+        cursor: this._getCursorPath(),
+        sig: JSON.stringify(this.exportState())
+      });
+      if (this.undoStack.length > this.maxHistory) {
+        this.undoStack.shift();
+      }
+      const next = this.redoStack.pop();
+      this.importState(next.state);
+      this._restoreCursorPath(next.cursor);
+      return true;
     }
 
     clear() {
@@ -335,6 +425,84 @@
       if (lineIdx >= 0 && lineIdx < this.lines.length - 1) {
         this.cursor = { slot: this.lines[lineIdx + 1], index: 0 };
       }
+    }
+
+    moveUp() {
+      const { slot, index } = this.cursor;
+      // Inside structured vertical nodes: jump upward (den -> num, base -> exp, log base -> body)
+      if (slot.parentSlot && slot.parentNode) {
+        const pNode = slot.parentNode;
+        const sIdx = pNode.slots.indexOf(slot);
+        if (pNode.type === 'frac' && sIdx === 1) {
+          const target = pNode.slots[0];
+          this.cursor = { slot: target, index: Math.min(index, target.items.length) };
+          return true;
+        }
+        if (pNode.type === 'mixedfrac' && sIdx === 2) {
+          const target = pNode.slots[1];
+          this.cursor = { slot: target, index: Math.min(index, target.items.length) };
+          return true;
+        }
+        if (pNode.type === 'pow' && sIdx === 0) {
+          const target = pNode.slots[1];
+          this.cursor = { slot: target, index: Math.min(index, target.items.length) };
+          return true;
+        }
+        if (pNode.type === 'logbase' && sIdx === 0) {
+          const target = pNode.slots[1];
+          this.cursor = { slot: target, index: Math.min(index, target.items.length) };
+          return true;
+        }
+      }
+      // Otherwise jump to previous line in multi-line formulas
+      let top = slot;
+      while (top.parentSlot) top = top.parentSlot;
+      const lineIdx = this.lines.indexOf(top);
+      if (lineIdx > 0) {
+        const prevLine = this.lines[lineIdx - 1];
+        this.cursor = { slot: prevLine, index: Math.min(index, prevLine.items.length) };
+        return true;
+      }
+      return false;
+    }
+
+    moveDown() {
+      const { slot, index } = this.cursor;
+      // Inside structured vertical nodes: jump downward (num -> den, exp -> base, log body -> base)
+      if (slot.parentSlot && slot.parentNode) {
+        const pNode = slot.parentNode;
+        const sIdx = pNode.slots.indexOf(slot);
+        if (pNode.type === 'frac' && sIdx === 0) {
+          const target = pNode.slots[1];
+          this.cursor = { slot: target, index: Math.min(index, target.items.length) };
+          return true;
+        }
+        if (pNode.type === 'mixedfrac' && sIdx === 1) {
+          const target = pNode.slots[2];
+          this.cursor = { slot: target, index: Math.min(index, target.items.length) };
+          return true;
+        }
+        if (pNode.type === 'pow' && sIdx === 1) {
+          const target = pNode.slots[0];
+          this.cursor = { slot: target, index: Math.min(index, target.items.length) };
+          return true;
+        }
+        if (pNode.type === 'logbase' && sIdx === 1) {
+          const target = pNode.slots[0];
+          this.cursor = { slot: target, index: Math.min(index, target.items.length) };
+          return true;
+        }
+      }
+      // Otherwise jump to next line in multi-line formulas
+      let top = slot;
+      while (top.parentSlot) top = top.parentSlot;
+      const lineIdx = this.lines.indexOf(top);
+      if (lineIdx >= 0 && lineIdx < this.lines.length - 1) {
+        const nextLine = this.lines[lineIdx + 1];
+        this.cursor = { slot: nextLine, index: Math.min(index, nextLine.items.length) };
+        return true;
+      }
+      return false;
     }
 
     backspace() {
