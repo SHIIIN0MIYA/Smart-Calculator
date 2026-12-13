@@ -238,4 +238,38 @@ test('Huge negative power 10^(-100) avoids 101-digit fraction display', () => {
   assert.strictEqual(r.exactText, '1 × 10^-100');
 });
 
+// 9. Higher-degree polynomial real + complex roots
+test('Cubic with 1 real + 2 complex roots: x^3 + 6x^2 + 8x + 4 = 0', () => {
+  const r = CAS.calculate('x^3 + 6x^2 + 8x + 4 = 0', { displayDigits: 20 });
+  assert.ok(r.decimalText.includes('-4.382975767906237494'));
+  assert.ok(r.decimalText.includes('-0.808512116046881252'));
+  assert.ok(r.decimalText.includes('0.508851778832737990'));
+  assert.strictEqual(r.roots.length, 1); // 1 real root for inequality compatibility
+});
+
+test('Cubic exact rational deflation + complex roots: x^3 - 1 = 0', () => {
+  const r = CAS.calculate('x^3 - 1 = 0');
+  assert.ok(r.exactText.includes('x₁ = 1'));
+  assert.ok(r.exactText.includes('-1/2 ± (√3/2)i'));
+});
+
+test('Quartic 4 complex roots: x^4 + 1 = 0 and x^4 + 5x^2 + 4 = 0', () => {
+  const r1 = CAS.calculate('x^4 + 1 = 0', { displayDigits: 15 });
+  assert.ok(r1.exactText.includes('-0.70710678118655 ± 0.70710678118655i'));
+  assert.ok(r1.exactText.includes('0.70710678118655 ± 0.70710678118655i'));
+  const r2 = CAS.calculate('x^4 + 5x^2 + 4 = 0');
+  assert.ok(r2.exactText.includes('±i'));
+  assert.ok(r2.exactText.includes('±2i'));
+});
+
+test('Repeated complex roots via exact square-free decomposition: (x^2 + 1)^2 = 0', () => {
+  const r = CAS.calculate('(x^2 + 1)^2 = 0');
+  assert.strictEqual(r.exactText, 'x₁,₂ = ±i (2重共轭根)');
+});
+
+test('Cubic inequality still works with complex-root solver: x^3 + 6x^2 + 8x + 4 > 0', () => {
+  const r = CAS.calculate('x^3 + 6x^2 + 8x + 4 > 0', { displayDigits: 10 });
+  assert.ok(r.exactText.startsWith('x > -4.38297576'));
+});
+
 console.log(`\nCompleted: ${passed} tests passed.`);

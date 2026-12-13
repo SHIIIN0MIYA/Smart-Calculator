@@ -1372,6 +1372,437 @@
     return roots;
   }
 
+  // =========================================================================
+  // 6b. HIGHER-DEGREE POLYNOMIAL SOLVER (ALL REAL + COMPLEX ROOTS, BIGDEC POLISH)
+  // =========================================================================
+  function polyEvalRat(poly, r) {
+    let acc = Rational.ZERO;
+    for (let i = poly.length - 1; i >= 0; i--) acc = acc.mul(r).add(poly[i]);
+    return acc;
+  }
+
+  function polyDivLinearRat(poly, r) {
+    // Divide poly by (x - r) using exact Horner synthetic division
+    const n = poly.length - 1;
+    const q = Array(n).fill(Rational.ZERO);
+    let carry = poly[n];
+    q[n - 1] = carry;
+    for (let i = n - 1; i >= 1; i--) {
+      carry = poly[i].add(carry.mul(r));
+      if (i >= 1) q[i - 1] = carry;
+    }
+    return polyTrim(q);
+  }
+
+  function bigIntDivisors(n) {
+    n = n < 0n ? -n : n;
+    if (n === 0n) return [1n];
+    const small = [], large = [];
+    const cap = n > 1000000n ? 1000n : n;
+    for (let i = 1n; i * i <= n && i <= cap; i++) {
+      if (n % i === 0n) {
+        small.push(i);
+        if (i * i !== n) large.push(n / i);
+      }
+    }
+    return [...small, ...large.reverse()];
+  }
+
+  function findOneRationalRoot(poly) {
+    if (poly[0].isZero()) return Rational.ZERO;
+    let lcmD = 1n;
+    for (const c of poly) {
+      const g = BigDec.gcdBigInt(lcmD, c.d);
+      lcmD = (lcmD / g) * c.d;
+    }
+    const ints = poly.map(c => c.n * (lcmD / c.d));
+    const a0 = ints[0];
+    const an = ints[ints.length - 1];
+    const ps = bigIntDivisors(a0);
+    const qs = bigIntDivisors(an);
+    for (const p of ps) {
+      for (const q of qs) {
+        for (const sgn of [1n, -1n]) {
+          const cand = new Rational(sgn * p, q);
+          if (polyEvalRat(poly, cand).isZero()) return cand;
+        }
+      }
+    }
+    return null;
+  }
+
+  // Aberth-Ehrlich simultaneous complex root finder in float64
+  function aberthEhrlich(monicCoeffs) {
+    const d = monicCoeffs.length - 1; // monicCoeffs[d] === 1
+    // Cauchy root radius estimate
+    let maxC = 0;
+    for (let i = 0; i < d; i++) maxC = Math.max(maxC, Math.abs(monicCoeffs[i]));
+    const R = Math.max(0.5, 1 + maxC);
+    const geom = Math.abs(monicCoeffs[0]) > 0 ? Math.pow(Math.abs(monicCoeffs[0]), 1 / d) : R * 0.5;
+    const rad0 = Math.min(R, Math.max(0.4, geom * 1.15));
+
+    // Asymmetric circle starting points
+    const roots = [];
+    for (let k = 0; k < d; k++) {
+      const theta = (2 * Math.PI * k) / d + 0.1234567;
+      roots.push({ re: rad0 * Math.cos(theta), im: rad0 * Math.sin(theta) });
+    }
+
+    for (let iter = 0; iter < 400; iter++) {
+      let maxStep = 0;
+      for (let k = 0; k < d; k++) {
+        const zr = roots[k].re, zi = roots[k].im;
+        // Evaluate P(z) and P'(z) via Horner
+        let pr = monicCoeffs[d], pi = 0;
+        let dr = 0, di = 0;
+        for (let i = d - 1; i >= 0; i--) {
+          const ndr = dr * zr - di * zi + pr;
+          const ndi = dr * zi + di * zr + pi;
+          dr = ndr; di = ndi;
+          const npr = pr * zr - pi * zi + monicCoeffs[i];
+          const npi = pr * zi + pi * zr;
+          pr = npr; pi = npi;
+        }
+        const dAbs2 = dr * dr + di * di;
+        if (dAbs2 < 1e-300) continue;
+        // t = P(z) / P'(z)
+        const tr = (pr * dr + pi * di) / dAbs2;
+        const ti = (pi * dr - pr * di) / dAbs2;
+
+        // s = sum_{j != k} 1 / (z_k - z_j)
+        let sr = 0, si = 0;
+        for (let j = 0; j < d; j++) {
+          if (j === k) continue;
+          const xr = zr - roots[j].re;
+          const xi = zi - roots[j].im;
+          const x2 = xr * xr + xi * xi;
+          if (x2 < 1e-300) continue;
+          sr += xr / x2;
+          si -= xi / x2;
+        }
+
+        // denom = 1 - t * s
+        const denR = 1 - (tr * sr - ti * si);
+        const denI = -(tr * si + ti * sr);
+        const den2 = denR * denR + denI * denI;
+        if (den2 < 1e-300) continue;
+
+        // w = t / denom
+        const wr = (tr * denR + ti * denI) / den2;
+        const wi = (ti * denR - tr * denI) / den2;
+        roots[k].re -= wr;
+        roots[k].im -= wi;
+        const step = Math.hypot(wr, wi);
+        if (step > maxStep) maxStep = step;
+      }
+      if (maxStep < 1e-14) break;
+    }
+    return roots;
+  }
+
+  // Polish a single complex root (re, im) to high BigDec precision using complex Newton-Raphson
+  function polishComplexRootBigDec(coeffsDec, initRe, initIm, prec) {
+    const workP = prec + 14;
+    const d = coeffsDec.length - 1;
+    let zr = BigDec.from(initRe);
+    let zi = Math.abs(initIm) < 1e-8 ? BigDec.ZERO : BigDec.from(initIm);
+    const targetMag = -(prec + 4);
+
+    for (let iter = 0; iter < 18; iter++) {
+      // Horner for P(z) and P'(z) in complex BigDec
+      let pr = coeffsDec[d], pi = BigDec.ZERO;
+      let dr = BigDec.ZERO, di = BigDec.ZERO;
+      for (let i = d - 1; i >= 0; i--) {
+        const ndr = dr.mul(zr, workP).sub(di.mul(zi, workP), workP).add(pr, workP);
+        const ndi = dr.mul(zi, workP).add(di.mul(zr, workP), workP).add(pi, workP);
+        dr = ndr; di = ndi;
+        const npr = pr.mul(zr, workP).sub(pi.mul(zi, workP), workP).add(coeffsDec[i], workP);
+        const npi = pr.mul(zi, workP).add(pi.mul(zr, workP), workP);
+        pr = npr; pi = npi;
+      }
+      const pMag = Math.max(pr.isZero() ? -999 : pr.mag(), pi.isZero() ? -999 : pi.mag());
+      if (pMag < targetMag) break;
+
+      const dAbs2 = dr.mul(dr, workP).add(di.mul(di, workP), workP);
+      if (dAbs2.isZero() || dAbs2.mag() < -workP) break;
+
+      const wr = pr.mul(dr, workP).add(pi.mul(di, workP), workP).div(dAbs2, workP);
+      const wi = pi.mul(dr, workP).sub(pr.mul(di, workP), workP).div(dAbs2, workP);
+      zr = zr.sub(wr, workP);
+      zi = zi.sub(wi, workP);
+
+      const stepMag = Math.max(wr.isZero() ? -999 : wr.mag(), wi.isZero() ? -999 : wi.mag());
+      if (stepMag < targetMag) break;
+    }
+
+    // Snap tiny noise near 0 cleanly
+    const snapMag = -Math.min(28, Math.floor(prec * 0.55));
+    if (!zr.isZero() && zr.mag() < snapMag) zr = BigDec.ZERO;
+    if (!zi.isZero() && zi.mag() < snapMag) zi = BigDec.ZERO;
+    return { re: zr.roundPrec(prec), im: zi.roundPrec(prec) };
+  }
+
+  function polyDivModRat(a, b) {
+    let rem = polyTrim(a.slice());
+    b = polyTrim(b);
+    const db = b.length - 1;
+    if (rem.length - 1 < db) return { q: [Rational.ZERO], rem };
+    const q = Array(rem.length - db).fill(Rational.ZERO);
+    const leadB = b[db];
+    for (let i = rem.length - 1; i >= db; i--) {
+      if (rem[i].isZero()) continue;
+      const coeff = rem[i].div(leadB);
+      q[i - db] = coeff;
+      for (let j = 0; j <= db; j++) rem[i - db + j] = rem[i - db + j].sub(coeff.mul(b[j]));
+    }
+    return { q: polyTrim(q), rem: polyTrim(rem) };
+  }
+
+  function polyDerivRat(p) {
+    if (p.length <= 1) return [Rational.ZERO];
+    const out = [];
+    for (let i = 1; i < p.length; i++) out.push(p[i].mul(new Rational(BigInt(i))));
+    return polyTrim(out);
+  }
+
+  function polyGcdRat(a, b) {
+    a = polyTrim(a); b = polyTrim(b);
+    while (!(b.length === 1 && b[0].isZero())) {
+      const r = polyDivModRat(a, b).rem;
+      a = b; b = r;
+    }
+    const lead = a[a.length - 1];
+    return lead.isZero() ? a : a.map(c => c.div(lead));
+  }
+
+  // Exact Yun-style square-free decomposition: returns [{ poly, mult }, ...] with pairwise coprime square-free factors
+  function squareFreeFactorsRat(poly) {
+    let p = polyTrim(poly);
+    const factors = [];
+    let mult = 1;
+    while (p.length - 1 >= 1) {
+      const g = polyGcdRat(p, polyDerivRat(p));
+      if (g.length - 1 === 0) {
+        factors.push({ poly: p, mult });
+        break;
+      }
+      const sqFree = polyDivModRat(p, g).q;
+      const nextG = polyGcdRat(g, polyDerivRat(g));
+      const nextSqFree = nextG.length - 1 === 0 ? g : polyDivModRat(g, nextG).q;
+      const exactMultFactor = polyDivModRat(sqFree, nextSqFree).q;
+      if (exactMultFactor.length - 1 >= 1) factors.push({ poly: exactMultFactor, mult });
+      p = g;
+      mult++;
+    }
+    return factors;
+  }
+
+  function solveHigherDegreePoly(poly, v, dispDigits, opts = {}) {
+    const workP = Math.max(BigDec.DEFAULT_PREC, dispDigits + 16);
+    const origDeg = poly.length - 1;
+    const steps = [`整理为 ${origDeg} 次多项式方程：${polyToDisplay(poly, v).text} = 0`];
+
+    // 1. Deflate exact rational roots
+    let rem = polyTrim(poly);
+    const exactRatRoots = [];
+    while (rem.length - 1 >= 1) {
+      const rr = findOneRationalRoot(rem);
+      if (!rr) break;
+      exactRatRoots.push(rr);
+      rem = polyDivLinearRat(rem, rr);
+    }
+
+    if (exactRatRoots.length > 0) {
+      const uniq = [...new Set(exactRatRoots.map(r => r.toString()))];
+      steps.push(`通过有理根定理提取精确有理根：${uniq.join(', ')}`);
+    }
+
+    const realEntries = [];
+    const complexPairs = [];
+    const inequalityRoots = [];
+
+    // Add exact rational roots (deduplicate with multiplicity count)
+    const ratCountMap = new Map();
+    for (const r of exactRatRoots) {
+      const k = r.toString();
+      if (!ratCountMap.has(k)) ratCountMap.set(k, { rat: r, mult: 0 });
+      ratCountMap.get(k).mult++;
+    }
+    for (const { rat, mult } of ratCountMap.values()) {
+      const dec = rat.toBigDec(workP);
+      realEntries.push({
+        exact: true,
+        re: dec,
+        rat,
+        mult,
+        shortText: rat.toString(),
+        shortHtml: rat.toHtml(),
+        fullDec: dec.format(dispDigits)
+      });
+      inequalityRoots.push({ exact: rat.toString(), decimal: dec.format(dispDigits), real: dec });
+    }
+
+    // 2. Square-free decompose remaining polynomial so repeated irrational/complex roots solve with full precision!
+    const sqFactors = rem.length - 1 >= 1 ? squareFreeFactorsRat(rem) : [];
+    let usedAberth = false;
+
+    for (const { poly: fac, mult: facMult } of sqFactors) {
+      const fDeg = fac.length - 1;
+      if (fDeg === 2) {
+        const qRes = solveQuadraticExact(fac[2], fac[1], fac[0], v, dispDigits);
+        if (qRes.roots && qRes.roots.length > 0) {
+          for (const r of qRes.roots) {
+            realEntries.push({
+              exact: !r.exact.includes('±'),
+              re: r.real,
+              mult: facMult,
+              shortText: r.real.format(Math.min(dispDigits, 16)),
+              shortHtml: r.real.format(Math.min(dispDigits, 16)).replace(/-/g, '−'),
+              fullDec: r.decimal
+            });
+            inequalityRoots.push(r);
+          }
+        } else {
+          const a = fac[2], b = fac[1], c = fac[0];
+          const disc = b.mul(b).sub(a.mul(c).mul(new Rational(4n)));
+          const twoA = a.mul(new Rational(2n));
+          const reRat = b.neg().div(twoA);
+          const imDec = disc.neg().toBigDec(workP).sqrt(workP).div(twoA.abs().toBigDec(workP), workP);
+          const sr = Rational.simplifyRationalSqrt(disc.neg());
+          const imExactText = sr && sr.rational
+            ? (sr.rational.div(twoA.abs()).isOne() ? 'i' : `${sr.rational.div(twoA.abs()).toString()}i`)
+            : (sr ? `(${sr.text}/${twoA.abs().toString()})i` : null);
+          const imExactHtml = sr && sr.rational
+            ? (sr.rational.div(twoA.abs()).isOne() ? '<i>i</i>' : `${sr.rational.div(twoA.abs()).toHtml()}<i>i</i>`)
+            : (sr ? `<span class="m-frac"><span class="m-num">${sr.html}</span><span class="m-den">${twoA.abs().toHtml()}</span></span><i>i</i>` : null);
+          complexPairs.push({
+            exact: !!imExactText,
+            re: reRat.toBigDec(workP),
+            im: imDec,
+            reRat,
+            mult: facMult,
+            shortText: reRat.isZero()
+              ? `±${imExactText || imDec.format(Math.min(dispDigits, 14)) + 'i'}`
+              : `${reRat.toString()} ± ${imExactText || imDec.format(Math.min(dispDigits, 14)) + 'i'}`,
+            shortHtml: reRat.isZero()
+              ? `±${imExactHtml || imDec.format(Math.min(dispDigits, 14)) + '<i>i</i>'}`
+              : `${reRat.toHtml()} ± ${imExactHtml || imDec.format(Math.min(dispDigits, 14)) + '<i>i</i>'}`
+          });
+        }
+        steps.push(`二次因式 ${polyToDisplay(fac, v).text} = 0${facMult > 1 ? `（${facMult}重）` : ''} 使用求根公式精确求解`);
+      } else if (fDeg >= 3) {
+        usedAberth = true;
+        const lead = fac[fDeg];
+        const monicFloat = fac.map(c => c.div(lead).toBigDec(20).toNumber());
+        const coeffsDec = fac.map(c => c.div(lead).toBigDec(workP));
+        const approxRoots = aberthEhrlich(monicFloat);
+        const polished = approxRoots.map(r => polishComplexRootBigDec(coeffsDec, r.re, r.im, workP));
+
+        const used = new Array(polished.length).fill(false);
+        const tolMag = -12;
+        const isClose = (a, b) => {
+          const diff = a.sub(b).abs();
+          return diff.isZero() || diff.mag() < tolMag;
+        };
+
+        for (let i = 0; i < polished.length; i++) {
+          if (used[i]) continue;
+          used[i] = true;
+          const z = polished[i];
+
+          if (z.im.isZero()) {
+            const shortStr = z.re.format(Math.min(dispDigits, 16));
+            const fullStr = z.re.format(dispDigits);
+            realEntries.push({
+              exact: false,
+              re: z.re,
+              mult: facMult,
+              shortText: shortStr,
+              shortHtml: shortStr.replace(/-/g, '−'),
+              fullDec: fullStr
+            });
+            inequalityRoots.push({ exact: shortStr, decimal: fullStr, real: z.re });
+          } else {
+            const absIm = z.im.abs();
+            for (let j = i + 1; j < polished.length; j++) {
+              if (!used[j] && !polished[j].im.isZero() && isClose(z.re, polished[j].re) && isClose(z.im.neg(), polished[j].im)) {
+                used[j] = true;
+                break;
+              }
+            }
+            const shortDigits = Math.min(dispDigits, 14);
+            const reS = z.re.format(shortDigits);
+            const imS = absIm.format(shortDigits);
+            const imDispT = imS === '1' ? 'i' : `${imS}i`;
+            const imDispH = imS === '1' ? '<i>i</i>' : `${imS}<i>i</i>`;
+            complexPairs.push({
+              exact: false,
+              re: z.re,
+              im: absIm,
+              mult: facMult,
+              shortText: z.re.isZero() ? `±${imDispT}` : `${reS} ± ${imDispT}`,
+              shortHtml: z.re.isZero() ? `±${imDispH}` : `${reS.replace(/-/g, '−')} ± ${imDispH}`
+            });
+          }
+        }
+      }
+    }
+
+    if (usedAberth) {
+      steps.push(`使用复平面 Aberth-Ehrlich 全根算法 + ${workP} 位高精度复数牛顿抛光求得全部实根与虚根`);
+    }
+
+    // Sort real roots ascending, complex pairs by real part then imag part
+    realEntries.sort((a, b) => a.re.cmp(b.re));
+    complexPairs.sort((a, b) => a.re.cmp(b.re) || a.im.cmp(b.im));
+
+    const toSub = (num) => String(num).replace(/\d/g, d => '₀₁₂₃₄₅₆₇₈₉'[Number(d)]);
+    const exactTextLines = [];
+    const exactHtmlLines = [];
+    const decLines = [];
+    let idx = 1;
+
+    for (const r of realEntries) {
+      const sym = r.exact ? '=' : '≈';
+      const multNote = r.mult > 1 ? ` (${r.mult}重根)` : '';
+      const subT = (realEntries.length === 1 && complexPairs.length === 0) ? '' : toSub(idx);
+      const subH = (realEntries.length === 1 && complexPairs.length === 0) ? '' : `<sub>${idx}</sub>`;
+      exactTextLines.push(`${v}${subT} ${sym} ${r.shortText}${multNote}`);
+      exactHtmlLines.push(`<div><i>${v}</i>${subH} ${sym} ${r.shortHtml}${multNote}</div>`);
+      decLines.push(`${v}${subT || ''} = ${r.fullDec}${multNote}`);
+      idx += r.mult;
+    }
+
+    for (const cp of complexPairs) {
+      const sym = cp.exact ? '=' : '≈';
+      const idx1 = idx, idx2 = idx + 1;
+      const multNote = cp.mult > 1 ? ` (${cp.mult}重共轭根)` : '';
+      const subT = `${toSub(idx1)},${toSub(idx2)}`;
+      const subH = `<sub>${idx1},${idx2}</sub>`;
+      exactTextLines.push(`${v}${subT} ${sym} ${cp.shortText}${multNote}`);
+      exactHtmlLines.push(`<div><i>${v}</i>${subH} ${sym} ${cp.shortHtml}${multNote}</div>`);
+
+      const fullRe = cp.re.format(dispDigits);
+      const fullIm = cp.im.format(dispDigits);
+      const imFullStr = fullIm === '1' ? 'i' : `${fullIm}i`;
+      decLines.push(`${v}${idx1},${idx2} = ${cp.re.isZero() ? `±${imFullStr}` : `${fullRe} ± ${imFullStr}`}${multNote}`);
+      idx += 2 * cp.mult;
+    }
+
+    const realTotal = realEntries.reduce((s, e) => s + e.mult, 0);
+    const complexTotal = complexPairs.reduce((s, e) => s + 2 * e.mult, 0);
+    steps.push(`共求得 ${realTotal} 个实根、${complexTotal} 个虚根（计重数共 ${realTotal + complexTotal} 根）`);
+
+    return {
+      kind: 'equation',
+      exactText: exactTextLines.join('\n'),
+      exactHtml: exactHtmlLines.join(''),
+      decimalText: decLines.join('\n'),
+      roots: inequalityRoots,
+      steps
+    };
+  }
+
   function solveSingleEquation(lhsNode, rhsNode, opts = {}) {
     const dispDigits = opts.displayDigits || 50;
     const diffNode = simplifyAST(Bin('-', lhsNode, rhsNode));
@@ -1429,6 +1860,9 @@
       }
       if (deg === 2) {
         return solveQuadraticExact(poly[2], poly[1], poly[0], v, dispDigits);
+      }
+      if (deg >= 3) {
+        return solveHigherDegreePoly(poly, v, dispDigits, opts);
       }
     }
 
